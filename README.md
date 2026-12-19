@@ -4,6 +4,8 @@ An agentic AI satellite observation planner built with a multi-step ReAct JSON l
 
 Built for TSAI EAG-V4 Assignment 3. See [`SPEC.md`](SPEC.md) for the full technical specification.
 
+**Source code:** <https://github.com/gadekar-pravin/skywatch>
+
 **Live replay site:** <https://skywatch.pravingadekar.com> plays back the saved agent runs step by step (reasoning chain, tool calls and results, final answer, passes, globe and sky dome). It is read-only: it needs no backend or API key, so new missions, alerts and the live ISS ticker are off. See [Publish the replay site](#4-optional-publish-the-read-only-replay-site) to update it.
 
 ## Why a Bare LLM Cannot Do This Alone
