@@ -13,7 +13,7 @@ const TYPICAL_STAGES = [
  *  open on an empty column. Plain markup: it never loads the React Flow chunk. */
 export function AgentFlowPlaceholder() {
   return (
-    <section aria-labelledby="h-flow-idle" className="border border-line bg-panel">
+    <section aria-labelledby="h-flow-idle" className="hud border-beam/40">
       <div className="border-b border-line px-3.5 py-2 text-xs">
         <h2 id="h-flow-idle" className="hud-title text-[12px]">
           Agent Flow

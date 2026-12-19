@@ -495,7 +495,7 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
     `#${pane.w}x${pane.h}`;
 
   return (
-    <nav aria-label="Agent flow graph" className="flex min-h-0 flex-col border border-line bg-panel">
+    <nav aria-label="Agent flow graph" className="hud flex min-h-0 flex-col border-beam/40">
       <div className="space-y-1.5 border-b border-line px-3.5 py-2 text-xs">
         <div>
           <span className="hud-title text-[12px]">Agent Flow</span>

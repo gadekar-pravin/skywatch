@@ -967,7 +967,7 @@ export default function App() {
             {state.steps.length > 0 ? (
               <Suspense
                 fallback={
-                  <div className="flex h-[256px] items-center justify-center border border-line bg-panel font-mono text-xs text-dim">
+                  <div className="hud flex h-[256px] items-center justify-center border-beam/40 font-mono text-xs text-dim">
                     Loading graph…
                   </div>
                 }
