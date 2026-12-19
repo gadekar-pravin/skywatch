@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "replay-site-preview",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--prefix", "frontend", "vite", "preview", "frontend", "--outDir", "dist-replay", "--host", "127.0.0.1", "--port", "4174", "--strictPort"],
+      "port": 4174
+    }
+  ]
+}
