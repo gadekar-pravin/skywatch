@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import type { PresetItem, RunSummary } from '../types';
 
 interface ExplainerPageProps {
-  open: boolean;
   onClose: () => void;
   isStaticReplay: boolean;
   isRunning: boolean;
@@ -126,10 +125,19 @@ function findMatchingCompletedRun(
   );
 }
 
-/** Full-screen modal `<dialog>` explaining SkyWatch's purpose and Python ReAct
- *  agent loop while keeping Mission Control mounted underneath. */
+const SECTIONS = [
+  { id: 'h-why-tools', label: 'Why tools' },
+  { id: 'h-loop', label: 'Agent loop' },
+  { id: 'h-tools', label: 'The 6 tools' },
+  { id: 'h-demos', label: 'Try it' },
+];
+
+const PAGE_TITLE = 'How It Works · SkyWatch';
+
+/** Full page (shown at `#how-it-works` in place of Mission Control) explaining
+ *  SkyWatch's purpose and Python ReAct agent loop. Mission Control stays
+ *  mounted but hidden, so the globe and any live run keep going. */
 export function ExplainerPage({
-  open,
   onClose,
   isStaticReplay,
   isRunning,
@@ -140,86 +148,51 @@ export function ExplainerPage({
   onWatchReplay,
   featuredReplayRun,
 }: ExplainerPageProps) {
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
-    const dlg = dialogRef.current;
-    if (!dlg) return;
-    if (open && !dlg.open) {
-      dlg.showModal();
-      dlg.scrollTop = 0;
-      headingRef.current?.focus();
-    } else if (!open && dlg.open) {
-      dlg.close();
-    }
-  }, [open]);
-
-  // Light-dismiss fallback for browsers without native `<dialog closedby="any">` (e.g. Safari).
-  useEffect(() => {
-    const dlg = dialogRef.current;
-    if (!dlg || 'closedBy' in HTMLDialogElement.prototype) return;
-
-    const isOutside = (e: PointerEvent) => {
-      const r = dlg.getBoundingClientRect();
-      return (
-        e.clientX < r.left ||
-        e.clientX > r.right ||
-        e.clientY < r.top ||
-        e.clientY > r.bottom
-      );
-    };
-
-    let pressedOutside = false;
-    const onPointerDown = (e: PointerEvent) => {
-      pressedOutside = isOutside(e);
-    };
-    const onPointerUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e) && dlg.open) {
-        dlg.close();
-      }
-      pressedOutside = false;
-    };
-
-    dlg.addEventListener('pointerdown', onPointerDown);
-    dlg.addEventListener('pointerup', onPointerUp);
+    headingRef.current?.focus({ preventScroll: true });
+    const prevTitle = document.title;
+    document.title = PAGE_TITLE;
     return () => {
-      dlg.removeEventListener('pointerdown', onPointerDown);
-      dlg.removeEventListener('pointerup', onPointerUp);
+      document.title = prevTitle;
     };
   }, []);
 
   const primaryPreset = presets[0] ?? null;
 
   return (
-    <dialog
-      ref={dialogRef}
-      onClose={onClose}
+    <article
       aria-labelledby="h-explainer"
-      {...({ closedby: 'any' } as Record<string, string>)}
-      className="hud-dialog m-auto h-[min(92dvh,940px)] max-h-[92dvh] w-[min(1040px,95vw)] max-w-none scroll-pt-16 overflow-y-auto border border-beam/60 bg-panel p-0 text-body"
+      className="mx-auto w-full max-w-[1040px] px-5 pb-12 text-body"
     >
-      {/* Sticky header bar */}
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-deck/95 px-5 py-3.5 backdrop-blur-sm">
-        <div className="flex items-center gap-2.5">
-          <span className="chip border-beam text-beam">How It Works</span>
-          <span className="font-mono text-xs text-mute">
-            Python ReAct Agent + Tool Calling Demo
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <form method="dialog">
+      {/* Sticky page bar: sits below the pinned app header (md+). In-page
+          links scroll instead of changing the hash, which would leave the page. */}
+      <div className="sticky top-0 z-20 -mx-5 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-deck/95 px-5 py-3 backdrop-blur-sm md:top-[var(--header-h,0px)]">
+        <button
+          type="button"
+          onClick={onClose}
+          className="btn min-h-9 px-3.5"
+        >
+          ← Back to Mission Control
+        </button>
+        <nav aria-label="On this page" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {SECTIONS.map((s) => (
             <button
-              value="close"
-              className="btn btn-primary min-h-9 px-3.5"
+              key={s.id}
+              type="button"
+              onClick={() =>
+                document.getElementById(s.id)?.scrollIntoView({ block: 'start' })
+              }
+              className="cursor-pointer font-mono text-xs text-mute underline-offset-2 hover:text-beam hover:underline"
             >
-              Open Mission Control
+              {s.label}
             </button>
-          </form>
-        </div>
+          ))}
+        </nav>
       </div>
 
-      <div className="space-y-8 p-5 sm:p-7">
+      <div className="space-y-8 pt-6">
         {/* 1. Hero */}
         <section className="space-y-3 border-b border-line pb-6">
           <h1
@@ -276,7 +249,7 @@ export function ExplainerPage({
         {/* 2. Why a bare LLM fails */}
         <section aria-labelledby="h-why-tools" className="space-y-3">
           <div>
-            <h2 id="h-why-tools" className="hud-title text-sig-warn">
+            <h2 id="h-why-tools" className="scroll-mt-20 hud-title text-sig-warn">
               Why a Standalone LLM Cannot Do This Alone
             </h2>
             <p className="mt-1 text-xs text-mute">
@@ -324,7 +297,7 @@ export function ExplainerPage({
         {/* 3. Inside the Python Agent Loop */}
         <section aria-labelledby="h-loop" className="space-y-3.5">
           <div>
-            <h2 id="h-loop" className="hud-title text-beam">
+            <h2 id="h-loop" className="scroll-mt-20 hud-title text-beam">
               Inside the Python Agent Loop (ReAct)
             </h2>
             <p className="mt-1 text-xs text-mute">
@@ -412,7 +385,7 @@ export function ExplainerPage({
 
         {/* 4. The 6 Custom Python Tools */}
         <section aria-labelledby="h-tools" className="space-y-3">
-          <h2 id="h-tools" className="hud-title">
+          <h2 id="h-tools" className="scroll-mt-20 hud-title">
             The 6 Custom Python Tools
           </h2>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -448,7 +421,7 @@ export function ExplainerPage({
         {/* 5. Guided Examples */}
         <section aria-labelledby="h-demos" className="space-y-3">
           <div>
-            <h2 id="h-demos" className="hud-title">
+            <h2 id="h-demos" className="scroll-mt-20 hud-title">
               What to Try First
             </h2>
             <p className="mt-1 text-xs text-mute">
@@ -543,6 +516,6 @@ export function ExplainerPage({
           )}
         </section>
       </div>
-    </dialog>
+    </article>
   );
 }

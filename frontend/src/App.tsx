@@ -165,11 +165,24 @@ export default function App() {
     }
   }, []);
 
-  // Sync `#how-it-works` hash with the explainer dialog (Back/Forward safe;
+  // Console scroll position to return to when leaving the explainer page.
+  const consoleScrollRef = useRef(0);
+  const explainerOpenRef = useRef(explainerOpen);
+
+  // Sync `#how-it-works` hash with the explainer page (Back/Forward safe;
   // other hashes like `#trace-*` and `#mission-result` leave Mission Control open).
   useEffect(() => {
-    const syncHash = () => {
-      setExplainerOpen(window.location.hash === EXPLAINER_HASH);
+    const syncHash = (e: Event) => {
+      const next = window.location.hash === EXPLAINER_HASH;
+      if (next && !explainerOpenRef.current) {
+        consoleScrollRef.current = window.scrollY;
+      }
+      // Back on the console's history entry (the browser has skipped its own
+      // scroll restore by now): hand scroll restoration back to the browser.
+      if (!next && e.type === 'hashchange') {
+        window.history.scrollRestoration = 'auto';
+      }
+      setExplainerOpen(next);
     };
     window.addEventListener('hashchange', syncHash);
     window.addEventListener('popstate', syncHash);
@@ -180,8 +193,12 @@ export default function App() {
   }, []);
 
   const openExplainer = useCallback(() => {
+    if (!explainerOpenRef.current) consoleScrollRef.current = window.scrollY;
     setExplainerOpen(true);
     if (window.location.hash !== EXPLAINER_HASH) {
+      // Scroll restoration is per history entry: turn it off on the console's
+      // entry so returning to it can't undo the layout effect below.
+      window.history.scrollRestoration = 'manual';
       window.history.pushState(
         { skywatchExplainer: true },
         '',
@@ -205,6 +222,18 @@ export default function App() {
       }
     }
   }, []);
+
+  // The explainer replaces the console in the page flow: start it at the top,
+  // and put the console back where it was on the way out.
+  const explainerMountedRef = useRef(false);
+  useLayoutEffect(() => {
+    explainerOpenRef.current = explainerOpen;
+    if (!explainerMountedRef.current) {
+      explainerMountedRef.current = true;
+      return;
+    }
+    window.scrollTo(0, explainerOpen ? 0 : consoleScrollRef.current);
+  }, [explainerOpen]);
 
   // Publish the sticky header's height as --header-h, so anchors and the
   // sticky instruments column sit below it instead of under it.
@@ -560,7 +589,13 @@ export default function App() {
                 id="replay-select"
                 defaultValue=""
                 onChange={(e) => {
-                  if (e.target.value) void handleReplayRun(e.target.value);
+                  if (e.target.value) {
+                    if (explainerOpenRef.current) {
+                      consoleScrollRef.current = 0;
+                      closeExplainer();
+                    }
+                    void handleReplayRun(e.target.value);
+                  }
                   e.target.value = '';
                 }}
                 disabled={isRunning}
@@ -634,9 +669,9 @@ export default function App() {
 
           <button
             type="button"
-            aria-haspopup="dialog"
+            aria-current={explainerOpen ? 'page' : undefined}
             onClick={openExplainer}
-            className="btn border-beam/60 text-beam"
+            className="btn btn-primary font-display text-sm uppercase tracking-[0.16em]"
           >
             How it works
           </button>
@@ -648,6 +683,9 @@ export default function App() {
         </div>
       </header>
 
+      {/* Mission Control stays mounted while the explainer page shows, so the
+          globe, step graph and any live run stream keep their state. */}
+      <div hidden={explainerOpen}>
       {/* Command bar: the question. Full editor when idle, a one-line echo of
           the run's prompt once a run is on screen. */}
       <section
@@ -755,7 +793,7 @@ export default function App() {
                 type="button"
                 disabled={isRunning}
                 onClick={() => setEditingPrompt(true)}
-                className="btn btn-accent"
+                className="btn btn-primary font-display text-sm uppercase tracking-[0.16em]"
               >
                 New mission
               </button>
@@ -986,6 +1024,33 @@ export default function App() {
           )}
         </aside>
       </div>
+      </div>
+
+      {explainerOpen && (
+        <ExplainerPage
+          onClose={closeExplainer}
+          isStaticReplay={IS_STATIC_REPLAY}
+          isRunning={isRunning}
+          presets={presets}
+          presetsLoaded={presetsLoaded}
+          savedRuns={savedRuns}
+          featuredReplayRun={featuredStaticRun}
+          onRunPreset={(preset) => {
+            consoleScrollRef.current = 0;
+            closeExplainer();
+            setPromptInput(preset.prompt);
+            setActivePresetId(preset.preset_id);
+            void handleStartMission(preset.prompt, preset.preset_id);
+          }}
+          onWatchReplay={(runId) => {
+            // Consume initial auto-replay before closing so the chosen recording sticks.
+            autoReplayStartedRef.current = true;
+            consoleScrollRef.current = 0;
+            closeExplainer();
+            void handleReplayRun(runId);
+          }}
+        />
+      )}
 
       <AlertsPanel
         open={alertsOpen}
@@ -1021,28 +1086,6 @@ export default function App() {
         onClose={() => setExportOpen(false)}
       />
 
-      <ExplainerPage
-        open={explainerOpen}
-        onClose={closeExplainer}
-        isStaticReplay={IS_STATIC_REPLAY}
-        isRunning={isRunning}
-        presets={presets}
-        presetsLoaded={presetsLoaded}
-        savedRuns={savedRuns}
-        featuredReplayRun={featuredStaticRun}
-        onRunPreset={(preset) => {
-          closeExplainer();
-          setPromptInput(preset.prompt);
-          setActivePresetId(preset.preset_id);
-          void handleStartMission(preset.prompt, preset.preset_id);
-        }}
-        onWatchReplay={(runId) => {
-          // Consume initial auto-replay before closing so the chosen recording sticks.
-          autoReplayStartedRef.current = true;
-          closeExplainer();
-          void handleReplayRun(runId);
-        }}
-      />
     </div>
   );
 }
