@@ -509,6 +509,55 @@ dialog[open].hud-dialog {
   }
 }
 
+/* After a replay ends: gold rings spread from the run picker a few times,
+   and the callout under it slides in, then nudges upward toward it. */
+.select-callout {
+  border-color: var(--color-brand-hi);
+  animation: callRing 1.6s ease-out 4;
+}
+
+@keyframes callRing {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand-hi) 70%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--color-brand-hi) 0%, transparent);
+  }
+}
+
+.run-callout {
+  animation:
+    calloutIn 0.3s ease-out both,
+    calloutNudge 1.6s ease-in-out 0.3s 4;
+}
+
+/* Arrow pointing up at the picker */
+.run-callout::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 28px;
+  width: 10px;
+  height: 10px;
+  background-color: var(--color-deck);
+  border-top: 1px solid var(--color-brand-hi);
+  border-left: 1px solid var(--color-brand-hi);
+  transform: rotate(45deg);
+}
+
+@keyframes calloutIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes calloutNudge {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   details.trace-details > summary::before {
     transition: rotate 0.18s ease;
@@ -536,6 +585,10 @@ dialog[open].hud-dialog {
   .select-beckon {
     animation: none;
     border-color: var(--color-beam);
+  }
+  .select-callout,
+  .run-callout {
+    animation: none;
   }
 }
 

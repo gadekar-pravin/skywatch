@@ -151,7 +151,8 @@ export default function App() {
     () => window.location.hash === EXPLAINER_HASH
   );
   const [introDismissed, setIntroDismissed] = useState(readIntroDismissed);
-  // The replay site's run picker pulses until the visitor first uses it.
+  // The replay site's run picker pulses (and, after a replay, shows a callout)
+  // until the visitor first uses it.
   const [replayPickerUsed, setReplayPickerUsed] = useState(!IS_STATIC_REPLAY);
   // Wide screens show the agent flow beside the steps; narrower ones show
   // the compact step strip in the trace header instead.
@@ -536,6 +537,15 @@ export default function App() {
   }, []);
 
   const isReplay = state.mode === 'replay';
+  // Replay site: once a replay ends, point at the run picker with a callout
+  // until the visitor opens the picker or closes the callout.
+  const showRunCallout =
+    IS_STATIC_REPLAY &&
+    !replayPickerUsed &&
+    !explainerOpen &&
+    isReplay &&
+    (state.status === 'completed' || state.status === 'failed') &&
+    savedRuns.length > 1;
   const displayedKp = isReplay
     ? state.weather?.kp ?? null
     : state.weather?.kp ?? liveKp;
@@ -653,7 +663,7 @@ export default function App() {
           )}
 
           {savedRuns.length > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="relative flex items-center gap-2">
               <label className="sr-only" htmlFor="replay-select">
                 Replay saved run
               </label>
@@ -674,7 +684,11 @@ export default function App() {
                 onPointerDown={() => setReplayPickerUsed(true)}
                 disabled={isRunning}
                 className={`select max-w-[260px] ${
-                  replayPickerUsed ? '' : 'select-beckon'
+                  replayPickerUsed
+                    ? ''
+                    : showRunCallout
+                      ? 'select-callout'
+                      : 'select-beckon'
                 }`}
               >
                 <option value="">Replay saved run…</option>
@@ -696,6 +710,28 @@ export default function App() {
                 <option value="2x">2x</option>
                 <option value="instant">Instant</option>
               </select>
+              {showRunCallout && (
+                <div
+                  role="status"
+                  className="run-callout absolute left-0 top-full z-40 mt-3 flex w-max max-w-[calc(100vw-2.5rem)] items-center gap-3 border border-brand-hi bg-deck py-2 pl-3 pr-1.5 text-[12.5px] text-ink shadow-lg shadow-black/40"
+                >
+                  <span>
+                    <span className="font-semibold text-brand-hi">
+                      ▲ {savedRuns.length - 1} more recorded runs.
+                    </span>{' '}
+                    Pick one to watch next.
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Close tip"
+                    title="Close tip"
+                    onClick={() => setReplayPickerUsed(true)}
+                    className="btn min-h-7 border-transparent px-2 text-mute"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -935,14 +971,7 @@ export default function App() {
               </>
             )}{' '}
             Pick another recording from{' '}
-            <span className="text-body">Replay saved run…</span> above.{' '}
-            <button
-              type="button"
-              onClick={openExplainer}
-              className="cursor-pointer font-medium text-beam underline underline-offset-2 hover:text-white"
-            >
-              How it works →
-            </button>
+            <span className="text-body">Replay saved run…</span> above.
           </p>
         ) : isReplay && runStartedAt ? (
           <p className="mt-2 text-xs text-mute">
