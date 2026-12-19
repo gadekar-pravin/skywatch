@@ -101,6 +101,17 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 Open `http://127.0.0.1:5173` in your browser.
 
+### 4. Optional: publish a read-only replay site
+
+The saved runs can be published as a static site that replays them without the backend or an API key (new missions, alerts and the live ISS ticker are off). With the backend running:
+
+```bash
+cd frontend && npm run build:replay
+cd ../backend && uv run python scripts/export_static_replays.py ../frontend/dist-replay
+```
+
+The export script copies every saved run (replay events and grading exports) into `frontend/dist-replay/data/` and refuses to finish if it finds a configured secret in them. Deploy the contents of `frontend/dist-replay/` to any static host. `cf deploy <dir>` deploys a folder as an assets-only Cloudflare Worker, named after the folder unless a `package.json` or `cloudflare.config.ts` sets a name.
+
 ## Verification & Tests
 
 ```bash

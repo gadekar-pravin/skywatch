@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
+  IS_STATIC_REPLAY,
   deleteAlert,
   fetchAlerts,
   fetchNotificationSettings,
@@ -269,6 +270,16 @@ export default function App() {
     }
   };
 
+  // Static replay site: open on the newest saved run instead of an empty page.
+  const autoReplayStartedRef = useRef(false);
+  useEffect(() => {
+    if (!IS_STATIC_REPLAY || autoReplayStartedRef.current) return;
+    if (savedRuns.length === 0) return;
+    autoReplayStartedRef.current = true;
+    void handleReplayRun(savedRuns[0].run_id);
+    // handleReplayRun is recreated each render; the ref keeps this to one call.
+  }, [savedRuns]);
+
   const selectedPass =
     state.passes && state.selectedPassId
       ? state.passes.passes.find((p) => p.pass_id === state.selectedPassId) ??
@@ -281,7 +292,9 @@ export default function App() {
     ? state.weather?.kp ?? null
     : state.weather?.kp ?? liveKp;
   const isRunning = starting || (state.status === 'running' && state.mode === 'live');
-  const showPromptEditor = editingPrompt || runPrompt === null;
+  // The static replay site has no agent to run, so it only ever echoes a run.
+  const showPromptEditor =
+    !IS_STATIC_REPLAY && (editingPrompt || runPrompt === null);
   const activePreset = presets.find((p) => p.preset_id === activePresetId) ?? null;
   const armedCount = rules.filter((r) => r.active).length;
 
@@ -338,21 +351,23 @@ export default function App() {
               SkyWatch <span className="text-beam">Mission Control</span>
             </h1>
           </div>
-          <label className="inline-flex items-center gap-2">
-            <span className="lbl">Model</span>
-            <select
-              value={selectedModel}
-              onChange={(e) => setSelectedModel(e.target.value)}
-              disabled={isRunning}
-              className="select text-beam"
-            >
-              {models.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!IS_STATIC_REPLAY && (
+            <label className="inline-flex items-center gap-2">
+              <span className="lbl">Model</span>
+              <select
+                value={selectedModel}
+                onChange={(e) => setSelectedModel(e.target.value)}
+                disabled={isRunning}
+                className="select text-beam"
+              >
+                {models.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <span
             className="inline-flex items-baseline gap-2"
             aria-label="Current UTC time"
@@ -439,34 +454,38 @@ export default function App() {
             </div>
           )}
 
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-label={`Alerts, ${armedCount} armed`}
-            onClick={() => setAlertsOpen(true)}
-            className={`btn ${armedCount > 0 ? 'border-sig-ok text-sig-ok' : ''}`}
-          >
-            Alerts
-            <span className="font-bold">{armedCount}</span>
-            armed
-          </button>
+          {!IS_STATIC_REPLAY && (
+            <>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={`Alerts, ${armedCount} armed`}
+                onClick={() => setAlertsOpen(true)}
+                className={`btn ${armedCount > 0 ? 'border-sig-ok text-sig-ok' : ''}`}
+              >
+                Alerts
+                <span className="font-bold">{armedCount}</span>
+                armed
+              </button>
 
-          <button
-            type="button"
-            aria-pressed={compareBare}
-            onClick={() => setCompareBare((v) => !v)}
-            className={`btn ${
-              compareBare ? 'border-sig-warn bg-sig-warn/15 text-sig-warn' : ''
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`h-2 w-2 border ${
-                compareBare ? 'border-sig-warn bg-sig-warn' : 'border-dim'
-              }`}
-            />
-            Compare bare LLM
-          </button>
+              <button
+                type="button"
+                aria-pressed={compareBare}
+                onClick={() => setCompareBare((v) => !v)}
+                className={`btn ${
+                  compareBare ? 'border-sig-warn bg-sig-warn/15 text-sig-warn' : ''
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 border ${
+                    compareBare ? 'border-sig-warn bg-sig-warn' : 'border-dim'
+                  }`}
+                />
+                Compare bare LLM
+              </button>
+            </>
+          )}
 
           <button
             type="button"
@@ -575,17 +594,26 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] border-beam bg-beam/[0.07] px-4 py-3">
             <span className="lbl text-beam">Mission</span>
             <p className="line-clamp-2 min-w-0 flex-1 text-[18px] font-semibold leading-snug text-white">
-              {runPrompt}
+              {runPrompt ?? 'Loading the latest saved run…'}
             </p>
-            <button
-              type="button"
-              disabled={isRunning}
-              onClick={() => setEditingPrompt(true)}
-              className="btn btn-accent"
-            >
-              New mission
-            </button>
+            {!IS_STATIC_REPLAY && (
+              <button
+                type="button"
+                disabled={isRunning}
+                onClick={() => setEditingPrompt(true)}
+                className="btn btn-accent"
+              >
+                New mission
+              </button>
+            )}
           </div>
+        )}
+        {IS_STATIC_REPLAY && (
+          <p className="mt-2 text-xs text-mute">
+            Read-only replay site: these are recorded runs of the SkyWatch
+            agent, played back step by step. Pick another run from{' '}
+            <span className="text-body">Replay saved run…</span> above.
+          </p>
         )}
         {startError && (
           <p className="mt-2 text-xs text-sig-err" role="alert">

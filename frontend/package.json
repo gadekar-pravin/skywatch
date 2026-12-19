@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:replay": "tsc -b && VITE_STATIC_REPLAY=1 vite build --outDir dist-replay --emptyOutDir"
   },
   "dependencies": {
     "globe.gl": "^2.35.1",

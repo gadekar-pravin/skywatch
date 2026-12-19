@@ -9,6 +9,17 @@ import type {
   SseEnvelope,
 } from './types';
 
+/** Read-only replay site: saved runs are served as static JSON (written by
+ *  backend/scripts/export_static_replays.py) and there is no backend. */
+export const IS_STATIC_REPLAY = import.meta.env.VITE_STATIC_REPLAY === '1';
+const DATA = `${import.meta.env.BASE_URL}data`;
+
+function notInStaticSite(): Promise<never> {
+  return Promise.reject(
+    new Error('Not available on the read-only replay site.')
+  );
+}
+
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(path, {
     headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
@@ -28,10 +39,12 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function fetchPresets(): Promise<PresetsResponse> {
+  if (IS_STATIC_REPLAY) return apiJson<PresetsResponse>(`${DATA}/presets.json`);
   return apiJson<PresetsResponse>('/api/presets');
 }
 
 export function fetchRuns(): Promise<{ runs: RunSummary[] }> {
+  if (IS_STATIC_REPLAY) return apiJson<{ runs: RunSummary[] }>(`${DATA}/runs.json`);
   return apiJson<{ runs: RunSummary[] }>('/api/runs');
 }
 
@@ -41,6 +54,7 @@ export function startRun(body: {
   preset_id?: string;
   model?: string;
 }): Promise<{ run_id: string }> {
+  if (IS_STATIC_REPLAY) return notInStaticSite();
   return apiJson<{ run_id: string }>('/api/runs', {
     method: 'POST',
     body: JSON.stringify(body),
@@ -50,6 +64,9 @@ export function startRun(body: {
 export function fetchReplay(
   runId: string
 ): Promise<{ run: RunSummary; events: SseEnvelope[] }> {
+  if (IS_STATIC_REPLAY) {
+    return apiJson(`${DATA}/replay/${encodeURIComponent(runId)}.json`);
+  }
   return apiJson<{ run: RunSummary; events: SseEnvelope[] }>(
     `/api/runs/${encodeURIComponent(runId)}/replay`
   );
@@ -59,9 +76,12 @@ export async function fetchExport(
   runId: string,
   format: 'jsonl' | 'md' | 'readme'
 ): Promise<string> {
-  const resp = await fetch(
-    `/api/runs/${encodeURIComponent(runId)}/export?format=${format}`
-  );
+  const url = !IS_STATIC_REPLAY
+    ? `/api/runs/${encodeURIComponent(runId)}/export?format=${format}`
+    : format === 'readme'
+      ? `${DATA}/export/README-tool-matrix.md`
+      : `${DATA}/export/${encodeURIComponent(runId)}.${format}`;
+  const resp = await fetch(url);
   if (!resp.ok) {
     throw new Error(`Export failed: ${resp.status}`);
   }
@@ -72,16 +92,19 @@ export function fetchAlerts(): Promise<{
   rules: AlertRule[];
   deliveries: AlertDelivery[];
 }> {
+  if (IS_STATIC_REPLAY) return Promise.resolve({ rules: [], deliveries: [] });
   return apiJson('/api/alerts');
 }
 
 export function deleteAlert(alertId: string): Promise<{ deleted: boolean }> {
+  if (IS_STATIC_REPLAY) return notInStaticSite();
   return apiJson(`/api/alerts/${encodeURIComponent(alertId)}`, {
     method: 'DELETE',
   });
 }
 
 export function simulateAlert(alertId?: string): Promise<AlertDelivery> {
+  if (IS_STATIC_REPLAY) return notInStaticSite();
   return apiJson('/api/alerts/simulate', {
     method: 'POST',
     body: JSON.stringify({ alert_id: alertId ?? null }),
@@ -91,6 +114,7 @@ export function simulateAlert(alertId?: string): Promise<AlertDelivery> {
 export function sendTestPush(
   channel: 'ntfy' | 'discord'
 ): Promise<{ status: string; channel: string; ts: string }> {
+  if (IS_STATIC_REPLAY) return notInStaticSite();
   return apiJson('/api/alerts/test-push', {
     method: 'POST',
     body: JSON.stringify({ channel }),
@@ -98,12 +122,20 @@ export function sendTestPush(
 }
 
 export function fetchNotificationSettings(): Promise<NotificationSettings> {
+  if (IS_STATIC_REPLAY) {
+    return Promise.resolve({
+      ntfy_topic: '',
+      ntfy_configured: false,
+      discord_configured: false,
+    });
+  }
   return apiJson('/api/settings/notifications');
 }
 
 export function updateNotificationSettings(
   ntfyTopic: string
 ): Promise<{ ntfy_topic: string; ntfy_configured: boolean }> {
+  if (IS_STATIC_REPLAY) return notInStaticSite();
   return apiJson('/api/settings/notifications', {
     method: 'PUT',
     body: JSON.stringify({ ntfy_topic: ntfyTopic }),
@@ -169,6 +201,7 @@ export function openMonitorStream(handlers: {
   onAlert: (delivery: AlertDelivery) => void;
   onKp: (kp: KpInfo) => void;
 }): () => void {
+  if (IS_STATIC_REPLAY) return () => {};
   const es = new EventSource('/api/monitor/stream');
 
   es.addEventListener('sat_position', (e) => {
