@@ -10,19 +10,23 @@ interface Lap {
   toolIndex: number;
   ticket: string;
   result: string;
+  /** Tickets from earlier laps that this call was given as arguments. */
+  uses: readonly string[];
   error?: boolean;
 }
 
-/** The recorded Pune run's five tool calls, one per lap of the loop. */
+/** The recorded Pune run's five tool calls, one per lap of the loop. `uses`
+ *  matches the arguments in logs/run_20261219_112213_caad6e.jsonl. */
 const LAPS: readonly Lap[] = [
-  { tool: 'Find location', toolIndex: 0, ticket: 'geo_1', result: `${PUNE_RUN.place}: ${PUNE_RUN.lat}, ${PUNE_RUN.lon}` },
-  { tool: 'Get orbit', toolIndex: 1, ticket: 'tle_1', result: `ISS orbit data, ${PUNE_RUN.tleAgeHours} h old` },
-  { tool: 'Predict passes', toolIndex: 2, ticket: 'pass_1', result: `${PUNE_RUN.passes} passes in ${PUNE_RUN.windowHours} h` },
-  { tool: 'Check weather', toolIndex: 3, ticket: 'wx_1', result: `Clouds ${Math.min(...PUNE_RUN.cloudPct)}–${Math.max(...PUNE_RUN.cloudPct)}%, space weather quiet` },
+  { tool: 'Find location', toolIndex: 0, ticket: 'geo_1', uses: [], result: `${PUNE_RUN.place}: ${PUNE_RUN.lat}, ${PUNE_RUN.lon}` },
+  { tool: 'Get orbit', toolIndex: 1, ticket: 'tle_1', uses: [], result: `ISS orbit data, ${PUNE_RUN.tleAgeHours} h old` },
+  { tool: 'Predict passes', toolIndex: 2, ticket: 'pass_1', uses: ['geo_1', 'tle_1'], result: `${PUNE_RUN.passes} passes in ${PUNE_RUN.windowHours} h` },
+  { tool: 'Check weather', toolIndex: 3, ticket: 'wx_1', uses: ['pass_1'], result: `Clouds ${Math.min(...PUNE_RUN.cloudPct)}–${Math.max(...PUNE_RUN.cloudPct)}%, space weather quiet` },
   {
     tool: 'Rank passes',
     toolIndex: 4,
     ticket: 'no match',
+    uses: ['pass_1', 'wx_1'],
     result: `0 of ${PUNE_RUN.passes} qualify: ${PUNE_RUN.daylight} daylight, ${PUNE_RUN.inShadow} in shadow`,
     error: true,
   },
@@ -45,6 +49,14 @@ const STATIONS = [
 ] as const;
 const TAIL_START = at(-38);
 const TAIL_END = at(0);
+
+/** Round beads: one slot per allowed round on an inner dial, offset 15° so
+ *  no slot sits under a station. Each finished round leaves a bead. */
+const BEAD_R = 66;
+const beadAt = (i: number) => {
+  const rad = ((15 + i * (360 / PUNE_RUN.maxLoopRounds)) * Math.PI) / 180;
+  return { x: C + BEAD_R * Math.sin(rad), y: C - BEAD_R * Math.cos(rad) };
+};
 
 /** Section 3 centerpiece: the think-act-read loop running the Pune
  *  question, with each result dropping a short "ticket" into a tray. */
@@ -72,7 +84,7 @@ export function AgentLoopVisual() {
         <svg
           viewBox="0 0 400 340"
           role="img"
-          aria-label={`The agent loop: think, act, read, then think again. For the Pune question it went round ${LAPS.length} times, once per tool, then left the loop to write the answer. It may go round at most ${PUNE_RUN.maxLoopRounds} times.`}
+          aria-label={`The agent loop: think, act, read, then think again. For the Pune question it went round ${LAPS.length} times, once per tool, then left the loop to write the answer. It may go round at most ${PUNE_RUN.maxLoopRounds} times; a ring of ${PUNE_RUN.maxLoopRounds} beads fills in one bead per round used.`}
           className="block h-auto w-full"
         >
           {/* Loop track */}
@@ -194,6 +206,54 @@ export function AgentLoopVisual() {
             </g>
           )}
 
+          {/* Round beads: the loop's history. Tool rounds are beam (amber if
+              nothing qualified), the answer round is violet, unused slots stay
+              empty to show how far the bound was from being hit. */}
+          {Array.from({ length: PUNE_RUN.maxLoopRounds }, (_, i) => {
+            const p = beadAt(i);
+            const toolLap = i < LAPS.length ? LAPS[i] : null;
+            const isAnswer = i === LAPS.length;
+            const done = toolLap ? i < step : isAnswer && answering;
+            const arriving = toolLap !== null && i === step;
+            const color = isAnswer
+              ? 'var(--color-sig-final)'
+              : toolLap?.error
+                ? 'var(--color-sig-warn)'
+                : 'var(--color-beam)';
+            const label = toolLap
+              ? `Round ${i + 1}: ${toolLap.tool}, ${toolLap.error ? 'nothing qualified' : toolLap.ticket}`
+              : isAnswer
+                ? `Round ${i + 1}: write the answer`
+                : `Round ${i + 1}: not needed`;
+            return (
+              <g key={`bead-${i}`}>
+                <title>{label}</title>
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r="7.5"
+                  fill="none"
+                  stroke={arriving ? 'var(--color-beam)' : 'var(--color-edge)'}
+                  strokeWidth={arriving ? 1.5 : 1}
+                  strokeDasharray={arriving ? undefined : '2 2.5'}
+                  className="xp-swap"
+                />
+                {(done || arriving) && (
+                  <g
+                    key={arriving ? `arrive-${step}` : 'done'}
+                    className={arriving || (isAnswer && step === EXIT_STEP) ? 'xp-enter' : undefined}
+                    style={arriving ? { animationDelay: `${(2 / 3) * LAP_MS}ms` } : undefined}
+                  >
+                    <circle cx={p.x} cy={p.y} r="7.5" fill={color} />
+                    <text x={p.x} y={p.y + 3} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#002b36">
+                      {i + 1}
+                    </text>
+                  </g>
+                )}
+              </g>
+            );
+          })}
+
           {/* Round counter: the loop is bounded */}
           <text x={C} y={C - 16} textAnchor="middle" fontSize="11" letterSpacing="2" fill="var(--color-mute)">
             ROUND
@@ -205,6 +265,24 @@ export function AgentLoopVisual() {
             of {PUNE_RUN.maxLoopRounds} max
           </text>
         </svg>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-0.5 font-mono text-[10.5px] text-mute">
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-beam" />
+            tool round
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sig-warn" />
+            nothing qualified
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sig-final" />
+            answer
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full border border-dashed border-edge" />
+            not needed
+          </span>
+        </p>
       </div>
 
       <CodePanel
@@ -254,6 +332,8 @@ export function AgentLoopVisual() {
             {LAPS.map((l, i) => {
               const shown = i < step || reduced;
               const arriving = i === step && inLap;
+              // An earlier ticket the current lap's tool was handed.
+              const feeding = shown && !!lap?.uses.includes(l.ticket);
               if (!shown && !arriving) {
                 return (
                   <li key={l.ticket} className="h-[30px] border border-dashed border-line/60" aria-hidden="true" />
@@ -262,8 +342,12 @@ export function AgentLoopVisual() {
               return (
                 <li
                   key={l.ticket}
-                  className={`flex min-h-[30px] items-center gap-2 border px-2 py-1 ${arriving ? 'xp-enter' : ''} ${
-                    l.error ? 'border-sig-warn/60 bg-sig-warn/5' : 'border-line bg-panel'
+                  className={`xp-swap flex min-h-[30px] flex-wrap items-center gap-x-2 gap-y-0.5 border px-2 py-1 ${arriving ? 'xp-enter' : ''} ${
+                    l.error
+                      ? 'border-sig-warn/60 bg-sig-warn/5'
+                      : feeding
+                        ? 'border-beam bg-beam/10'
+                        : 'border-line bg-panel'
                   } ${answering ? 'border-l-2 border-l-sig-final' : ''}`}
                   style={arriving ? { animationDelay: `${(2 / 3) * LAP_MS}ms` } : undefined}
                 >
@@ -274,6 +358,21 @@ export function AgentLoopVisual() {
                     {l.error ? '⚠' : l.ticket}
                   </span>
                   <span className="text-[12px] leading-tight text-body">{l.result}</span>
+                  <span className="ml-auto shrink-0 font-mono text-[10.5px] text-dim">
+                    {l.uses.length > 0 ? (
+                      <>
+                        used{' '}
+                        {l.uses.map((u, j) => (
+                          <span key={u}>
+                            {j > 0 && ' + '}
+                            <span className="text-beam">{u}</span>
+                          </span>
+                        ))}
+                      </>
+                    ) : (
+                      'from the question'
+                    )}
+                  </span>
                 </li>
               );
             })}
@@ -281,7 +380,8 @@ export function AgentLoopVisual() {
           <p className="mt-2.5 text-[11.5px] leading-snug text-mute">
             The bulky data (orbit numbers, hourly forecasts) stays in Python. The
             AI only passes short tickets like <code className="font-mono text-beam">pass_1</code>{' '}
-            from one tool to the next.
+            from one tool to the next. The right column shows which earlier
+            tickets each call was given; while a tool runs, those rows light up.
           </p>
         </div>
       </div>
