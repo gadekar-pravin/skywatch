@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -505,6 +506,21 @@ export default function App() {
         null
       : null;
 
+  const passIds = useMemo(
+    () => new Set(state.passes?.passes.map((p) => p.pass_id) ?? []),
+    [state.passes]
+  );
+  // A pass ID clicked in the answer: select it and bring the instruments
+  // (table, globe, sky dome) into view.
+  const openPass = useCallback((passId: string) => {
+    dispatch({ type: 'SELECT_PASS', passId });
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('instruments')?.scrollIntoView({
+      block: 'start',
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+  }, []);
+
   const isReplay = state.mode === 'replay';
   const displayedKp = isReplay
     ? state.weather?.kp ?? null
@@ -993,6 +1009,8 @@ export default function App() {
             errorMessage={state.errorMessage}
             onJumpToStep={(stepId) => triggerStepPulse(stepId)}
             showStepStrip={!isWide}
+            passIds={passIds}
+            onOpenPass={openPass}
           />
 
           <BareLlmDiff
@@ -1017,6 +1035,7 @@ export default function App() {
       {/* Results, after the answer: the pass list and its charts on the left,
           the globe and sky dome it drives on the right, on screen together. */}
       <section
+        id="instruments"
         className="paper grid grid-cols-1 items-start gap-4 px-5 pb-6 xl:grid-cols-2"
         aria-label="Orbital instruments"
       >

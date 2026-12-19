@@ -1,5 +1,7 @@
-import Markdown from 'react-markdown';
+import { useMemo } from 'react';
+import Markdown, { type Components } from 'react-markdown';
 import type { TraceStep } from '../types';
+import { PASS_HREF_PREFIX, remarkPassLinks } from './passLinks';
 import { stepHumanTitle } from './stepLook';
 
 interface MissionResultProps {
@@ -10,6 +12,10 @@ interface MissionResultProps {
   totalMs: number | null;
   pulsed: boolean;
   onJumpToStep: (stepId: string) => void;
+  /** This run's pass IDs: mentions of them in the answer become links. */
+  passIds: ReadonlySet<string>;
+  /** Select a pass and bring the passes table into view. */
+  onOpenPass: (passId: string) => void;
 }
 
 /** The last link of the reasoning chain: the agent's answer, styled apart
@@ -21,7 +27,31 @@ export function MissionResult({
   totalMs,
   pulsed,
   onJumpToStep,
+  passIds,
+  onOpenPass,
 }: MissionResultProps) {
+  const remarkPlugins = useMemo(() => [remarkPassLinks(passIds)], [passIds]);
+  const components = useMemo<Components>(
+    () => ({
+      a: ({ href, title, children }) =>
+        href?.startsWith(PASS_HREF_PREFIX) ? (
+          <button
+            type="button"
+            title="Show this pass in the passes table, globe and sky map"
+            onClick={() => onOpenPass(href.slice(PASS_HREF_PREFIX.length))}
+            className="cursor-pointer font-mono font-bold text-beam underline decoration-beam/50 underline-offset-2 hover:text-white hover:decoration-white"
+          >
+            {children}
+          </button>
+        ) : (
+          <a href={href} title={title}>
+            {children}
+          </a>
+        ),
+    }),
+    [onOpenPass]
+  );
+
   return (
     <section
       id="mission-result"
@@ -55,7 +85,12 @@ export function MissionResult({
       <div className="answer-md max-w-[80ch] text-[15px] leading-7 text-ink">
         {/* LLM text: raw HTML is not rendered, and images are dropped so the
             answer cannot load remote URLs. */}
-        <Markdown disallowedElements={['img']} unwrapDisallowed>
+        <Markdown
+          disallowedElements={['img']}
+          unwrapDisallowed
+          remarkPlugins={remarkPlugins}
+          components={components}
+        >
           {step.answer}
         </Markdown>
       </div>

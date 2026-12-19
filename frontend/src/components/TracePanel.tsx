@@ -19,6 +19,9 @@ interface TracePanelProps {
   /** Show the compact step strip in the header: on screens too narrow for the
    *  agent flow graph that App renders beside this panel. */
   showStepStrip: boolean;
+  /** This run's pass IDs, linked where the answer mentions them. */
+  passIds: ReadonlySet<string>;
+  onOpenPass: (passId: string) => void;
 }
 
 const ARTIFACT_ID = /^(geo|tle|pass|wx|score|alert)_\d+$/;
@@ -44,6 +47,8 @@ export function TracePanel({
   pulsedStepId,
   onJumpToStep,
   showStepStrip,
+  passIds,
+  onOpenPass,
 }: TracePanelProps) {
   const statusTone =
     status === 'running'
@@ -236,6 +241,8 @@ export function TracePanel({
                   totalMs={totalMs}
                   pulsed={isPulsed}
                   onJumpToStep={onJumpToStep}
+                  passIds={passIds}
+                  onOpenPass={onOpenPass}
                 />
               ) : (
                 <div

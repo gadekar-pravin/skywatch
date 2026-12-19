@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { PassesArtifact, ScoreArtifact, WeatherArtifact } from '../types';
 import { InfoTip } from './InfoTip';
 
@@ -18,6 +19,20 @@ export function PassCards({
   selectedPassId,
   onSelectPass,
 }: PassCardsProps) {
+  // Keep the selected row visible in the list's own scroll area, e.g. when
+  // a pass is picked from the answer. Scrolls only the list, not the page.
+  const listRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const box = listRef.current;
+    const row = box?.querySelector<HTMLElement>('button[aria-pressed="true"]');
+    if (!box || !row) return;
+    const b = box.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    const head = box.firstElementChild?.getBoundingClientRect().height ?? 0;
+    if (r.top < b.top + head) box.scrollTop -= b.top + head - r.top;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+  }, [selectedPassId]);
+
   if (!passes || passes.passes.length === 0) {
     const emptyText =
       status === 'running'
@@ -91,7 +106,7 @@ export function PassCards({
       {/* Own scroll area (~6 rows) so the list never pushes the visuals down.
           It bleeds to the card edges (-mx-3.5, no side borders) so the
           536px column template still fits the 540px aside without scrolling. */}
-      <div className="-mx-3.5 max-h-[13rem] overflow-auto border-y border-line bg-panel">
+      <div ref={listRef} className="-mx-3.5 max-h-[13rem] overflow-auto border-y border-line bg-panel">
         <div
           aria-hidden="true"
           className={`lbl sticky top-0 z-10 grid ${cols} ${minW} gap-x-1.5 border-b border-line bg-panel px-1.5 py-1 text-[10px]`}
