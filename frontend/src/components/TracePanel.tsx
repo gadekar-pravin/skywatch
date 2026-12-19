@@ -1,3 +1,4 @@
+import Markdown from 'react-markdown';
 import type { TraceStep } from '../types';
 
 interface TracePanelProps {
@@ -316,8 +317,12 @@ export function TracePanel({
 
                 {isFinal && s.answer && (
                   <div className="space-y-2.5">
-                    <div className="whitespace-pre-wrap border-l-2 border-sig-final pl-3 text-[13px] leading-relaxed text-ink">
-                      {s.answer}
+                    <div className="answer-md border-l-2 border-sig-final pl-3 text-[13px] leading-relaxed text-ink">
+                      {/* LLM text: raw HTML is not rendered, and images are
+                          dropped so the answer cannot load remote URLs. */}
+                      <Markdown disallowedElements={['img']} unwrapDisallowed>
+                        {s.answer}
+                      </Markdown>
                     </div>
                     {s.evidenceRefs && s.evidenceRefs.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">

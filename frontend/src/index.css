@@ -202,6 +202,74 @@ body {
       0 0 0 1px rgba(90, 215, 255, 0.15),
       0 24px 80px rgba(0, 0, 0, 0.7);
   }
+
+  /* Markdown in the final answer (Tailwind preflight strips list and
+     heading styles, so restore them here). */
+  .answer-md > * + * {
+    margin-top: 0.6rem;
+  }
+  .answer-md :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .answer-md :is(h1, h2, h3) {
+    margin-top: 1rem;
+    font-size: 14px;
+  }
+  .answer-md :is(h4, h5, h6) {
+    margin-top: 0.8rem;
+    font-size: 12.5px;
+    color: var(--color-sig-final);
+  }
+  .answer-md > :first-child {
+    margin-top: 0;
+  }
+  .answer-md :is(ul, ol) {
+    padding-left: 1.25rem;
+  }
+  .answer-md ul {
+    list-style: disc;
+  }
+  .answer-md ol {
+    list-style: decimal;
+  }
+  .answer-md li + li,
+  .answer-md li > :is(ul, ol) {
+    margin-top: 0.25rem;
+  }
+  .answer-md li::marker {
+    color: var(--color-sig-final);
+  }
+  .answer-md strong {
+    font-weight: 600;
+    color: #fff;
+  }
+  .answer-md code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-beam);
+  }
+  .answer-md pre {
+    overflow-x: auto;
+    border: 1px solid var(--color-line);
+    background: var(--color-void);
+    padding: 0.6rem;
+  }
+  .answer-md a {
+    color: var(--color-beam);
+    text-decoration: underline;
+  }
+  .answer-md blockquote {
+    border-left: 2px solid var(--color-edge);
+    padding-left: 0.75rem;
+    color: var(--color-mute);
+  }
+  .answer-md hr {
+    border-color: var(--color-line);
+  }
 }
 
 /* Native <details> accordion */
