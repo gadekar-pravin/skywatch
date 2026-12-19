@@ -23,6 +23,7 @@ import {
   startRun,
   updateNotificationSettings,
 } from './api';
+import { AgentFlowPlaceholder } from './components/AgentFlowPlaceholder';
 import { AlertsPanel } from './components/AlertsPanel';
 import { BareLlmDiff } from './components/BareLlmDiff';
 import { CloudDopplerSvg } from './components/CloudDopplerSvg';
@@ -46,8 +47,23 @@ import type {
 } from './types';
 
 // React Flow lives in its own chunk, fetched when the step graph first renders
-// (the default view, but only once a run has steps; the idle page never loads it).
+// (only on wide screens, once a run has steps; the idle page never loads it).
 const StepGraph = lazy(() => import('./components/StepGraph'));
+
+/** Tailwind's `xl` breakpoint: from here the agent flow sits beside the steps. */
+const WIDE_QUERY = '(min-width: 80rem)';
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mql = window.matchMedia(query);
+    const onChange = () => setMatches(mql.matches);
+    onChange();
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, [query]);
+  return matches;
+}
 
 const EXPLAINER_HASH = '#how-it-works';
 
@@ -122,7 +138,9 @@ export default function App() {
   const [explainerOpen, setExplainerOpen] = useState(
     () => window.location.hash === EXPLAINER_HASH
   );
-  const [stepView, setStepView] = useState<'steps' | 'graph'>('graph');
+  // Wide screens show the agent flow beside the steps; narrower ones show
+  // the compact step strip in the trace header instead.
+  const isWide = useMediaQuery(WIDE_QUERY);
 
   const [rules, setRules] = useState<AlertRule[]>([]);
   const [deliveries, setDeliveries] = useState<AlertDelivery[]>([]);
@@ -260,7 +278,7 @@ export default function App() {
   }, [explainerOpen]);
 
   // Publish the sticky header's height as --header-h, so anchors and the
-  // sticky instruments column sit below it instead of under it.
+  // sticky agent flow column sit below it instead of under it.
   useLayoutEffect(() => {
     const el = headerRef.current;
     if (!el) return;
@@ -863,8 +881,8 @@ export default function App() {
         )}
       </section>
 
-      {/* Idle onboarding strip: sits full-width above the grid so it is never
-          buried beneath the instruments column on viewports below xl. */}
+      {/* Idle onboarding strip: sits full-width above the agent flow and the
+          reasoning chain. */}
       {!IS_STATIC_REPLAY && state.status === 'idle' && state.steps.length === 0 && (
         <section
           aria-labelledby="h-onboarding"
@@ -941,25 +959,27 @@ export default function App() {
         </div>
       )}
 
-      {/* Step graph: full page width, above both columns. The Steps | Graph
-          toggle in the trace header swaps it for the compact step strip. */}
-      {state.steps.length > 0 && stepView === 'graph' && (
-        <div className="px-5 pt-4">
-          <Suspense
-            fallback={
-              <div className="flex h-[256px] items-center justify-center border border-line bg-panel font-mono text-xs text-dim">
-                Loading graph…
-              </div>
-            }
-          >
-            <StepGraph steps={state.steps} status={state.status} />
-          </Suspense>
-        </div>
-      )}
+      {/* Reasoning: the agent flow (sticky, wide screens only) beside the
+          step cards it maps, so the graph and the trace read together. */}
+      <div className="grid grid-cols-1 items-start gap-4 px-5 pb-4 pt-4 xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
+        {isWide && (
+          <div className="flex max-h-[calc(100dvh_-_var(--header-h,0px)_-_2rem)] min-w-0 flex-col xl:sticky xl:top-[calc(var(--header-h,0px)_+_1rem)]">
+            {state.steps.length > 0 ? (
+              <Suspense
+                fallback={
+                  <div className="flex h-[256px] items-center justify-center border border-line bg-panel font-mono text-xs text-dim">
+                    Loading graph…
+                  </div>
+                }
+              >
+                <StepGraph steps={state.steps} status={state.status} />
+              </Suspense>
+            ) : (
+              <AgentFlowPlaceholder />
+            )}
+          </div>
+        )}
 
-      {/* Grid: reasoning chain (hero, scrolls with the page) · sticky instruments.
-          Below xl the instruments stack above the trace. */}
-      <div className="grid grid-cols-1 items-start gap-4 px-5 pb-6 pt-4 xl:grid-cols-[minmax(0,1fr)_540px]">
         <main className="min-w-0 space-y-4" aria-label="Agent reasoning chain">
           <TracePanel
             steps={state.steps}
@@ -972,8 +992,7 @@ export default function App() {
             pulsedStepId={pulsedStepId}
             errorMessage={state.errorMessage}
             onJumpToStep={(stepId) => triggerStepPulse(stepId)}
-            view={stepView}
-            onViewChange={setStepView}
+            showStepStrip={!isWide}
           />
 
           <BareLlmDiff
@@ -993,16 +1012,17 @@ export default function App() {
             status={state.status}
           />
         </main>
+      </div>
 
-        {/* Instruments: pass list on top of the two visuals it drives, so the
-            selector and its result are on screen together. Sticky at xl and
-            capped to the viewport; scrolls inside on short screens. */}
-        <aside
-          className="paper order-first min-w-0 space-y-4 xl:sticky xl:top-[calc(var(--header-h,0px)_+_1rem)] xl:order-none xl:max-h-[calc(100dvh_-_var(--header-h,0px)_-_2rem)] xl:overflow-y-auto"
-          aria-label="Orbital instruments"
-        >
+      {/* Results, after the answer: the pass list and its charts on the left,
+          the globe and sky dome it drives on the right, on screen together. */}
+      <section
+        className="paper grid grid-cols-1 items-start gap-4 px-5 pb-6 xl:grid-cols-2"
+        aria-label="Orbital instruments"
+      >
+        <div className="min-w-0 space-y-4">
           <PassCards
-            key={state.runId ?? 'idle'}
+            key={`passes-${state.runId ?? 'idle'}`}
             passes={state.passes}
             weather={state.weather}
             score={state.score}
@@ -1010,44 +1030,41 @@ export default function App() {
             selectedPassId={selectedPass?.pass_id ?? null}
             onSelectPass={(passId) => {
               dispatch({ type: 'SELECT_PASS', passId });
-              // Below xl the instruments are not sticky, so scrolling to the
-              // score step would push the globe and sky dome off screen.
-              triggerStepPulse(
-                state.scoreStepId,
-                window.matchMedia('(min-width: 80rem)').matches
-              );
+              // Pulse the scoring step without scrolling: it sits above, and
+              // scrolling to it would push the globe and sky dome off screen.
+              triggerStepPulse(state.scoreStepId, false);
             }}
           />
 
-          <div className="space-y-2">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <GlobePanel
-                mode={state.mode}
-                location={state.location}
-                passes={state.passes}
-                selectedPass={selectedPass}
-                livePosition={isReplay ? null : livePos}
-              />
-              <SkyDomeSvg selectedPass={selectedPass} />
-            </div>
-            {selectedPass && (
-              <p className="font-mono text-xs font-medium text-beam">
-                Selected: {selectedPass.pass_id} · {selectedPass.culmination_local}
-              </p>
-            )}
-          </div>
-
           {(state.passes !== null || state.weather !== null) && (
             <CloudDopplerSvg
-              key={state.runId ?? 'idle'}
+              key={`doppler-${state.runId ?? 'idle'}`}
               passes={state.passes}
               selectedPass={selectedPass}
               weather={state.weather}
               score={state.score}
             />
           )}
-        </aside>
-      </div>
+        </div>
+
+        <div className="min-w-0 space-y-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <GlobePanel
+              mode={state.mode}
+              location={state.location}
+              passes={state.passes}
+              selectedPass={selectedPass}
+              livePosition={isReplay ? null : livePos}
+            />
+            <SkyDomeSvg selectedPass={selectedPass} />
+          </div>
+          {selectedPass && (
+            <p className="font-mono text-xs font-medium text-beam">
+              Selected: {selectedPass.pass_id} · {selectedPass.culmination_local}
+            </p>
+          )}
+        </div>
+      </section>
       </div>
 
       {explainerOpen && (

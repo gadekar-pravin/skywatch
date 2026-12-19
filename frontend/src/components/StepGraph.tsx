@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BaseEdge,
   Controls,
@@ -21,11 +21,13 @@ import { stepHumanTitle, stepLook, stepStatusLabel, stepTitle } from './stepLook
 /* Pure derivation: steps + run status -> React Flow nodes and edges.  */
 /* ------------------------------------------------------------------ */
 
-const NODE_W = 150;
+const NODE_W = 172;
 const NODE_H = 46;
-const PITCH = NODE_W + 40;
-/** Room kept above/below the arcs so their labels are inside the fitted view */
-const LABEL_ROOM = 14;
+/** Steps run top to bottom, one node per row. */
+const PITCH = NODE_H + 30;
+/** Arcs leave and enter this far from a node's vertical centre, so incoming
+ *  and outgoing arcs on one node don't share a point. */
+const ARC_OFFSET = NODE_H * 0.2;
 
 /** seq: step N -> step N+1. artifact: producer -> later step whose args name
  *  the artifact. evidence: step cited in the final answer's evidence_refs ->
@@ -34,15 +36,16 @@ export type FlowEdgeKind = 'seq' | 'artifact' | 'evidence' | 'retry';
 
 export type FlowEdgeData = {
   kind: FlowEdgeKind;
-  /** Arc height in flow units (0 for straight sequence edges). */
+  /** How far the arc bows out sideways, in flow units (0 for straight
+   *  sequence edges). */
   lift: number;
 };
 
-export type StepNodeData = { step: TraceStep; index: number };
+export type StepNodeData = { step: TraceStep; index: number; active: boolean };
 export type StepNode = Node<StepNodeData, 'step'>;
 export type PendingNode = Node<{ index: number }, 'pending'>;
-/** Invisible 1x1 nodes at the arcs' top and bottom: fitView only measures
- *  nodes, so without these the arcs and their labels would be clipped. */
+/** Invisible 1x1 nodes at the arcs' left and right reach: fitView only
+ *  measures nodes, so without these the arcs and their labels would be clipped. */
 export type BoundsNode = Node<Record<string, never>, 'bounds'>;
 export type GraphNode = StepNode | PendingNode | BoundsNode;
 export type FlowEdge = Edge<FlowEdgeData, 'flow'>;
@@ -57,14 +60,19 @@ const MARKER_COLOR: Record<FlowEdgeKind, string> = {
   retry: '#f0625a',
 };
 
-/** Arcs over longer spans rise higher, so overlapping arcs and their labels
- *  separate. Capped so very long runs don't get a tall, flat graph. */
+/** Arcs over longer spans bow out further, so overlapping arcs and their
+ *  labels separate. Capped so very long runs don't get a wide, tiny graph. */
 function arcLift(kind: FlowEdgeKind, span: number): number {
   const s = Math.min(Math.max(span, 1), 6);
-  if (kind === 'artifact') return 26 + 17 * (s - 1);
-  if (kind === 'evidence') return 22 + 13 * (s - 1);
-  if (kind === 'retry') return 20 + 10 * (s - 1);
+  if (kind === 'artifact') return 38 + 20 * (s - 1);
+  if (kind === 'evidence') return 34 + 14 * (s - 1);
+  if (kind === 'retry') return 32 + 12 * (s - 1);
   return 0;
+}
+
+/** Half the width of an edge label at 10px mono, plus its background padding. */
+function labelHalfWidth(label: string): number {
+  return label.length * 3.1 + 6;
 }
 
 /** Every string anywhere in a tool-argument value (nested objects/arrays too). */
@@ -87,12 +95,12 @@ function stepAriaLabel(s: TraceStep, index: number): string {
 export function deriveStepGraph(
   steps: TraceStep[],
   status: 'idle' | 'running' | 'completed' | 'failed'
-): { nodes: GraphNode[]; edges: FlowEdge[] } {
+): { nodes: GraphNode[]; edges: FlowEdge[]; size: { w: number; h: number } } {
   const nodes: GraphNode[] = steps.map((step, index) => ({
     id: step.stepId,
     type: 'step',
-    position: { x: index * PITCH, y: 0 },
-    data: { step, index },
+    position: { x: 0, y: index * PITCH },
+    data: { step, index, active: false },
     width: NODE_W,
     height: NODE_H,
     ariaRole: 'group',
@@ -103,7 +111,7 @@ export function deriveStepGraph(
     nodes.push({
       id: '__pending',
       type: 'pending',
-      position: { x: steps.length * PITCH, y: 0 },
+      position: { x: 0, y: steps.length * PITCH },
       data: { index: steps.length },
       width: NODE_W,
       height: NODE_H,
@@ -121,14 +129,14 @@ export function deriveStepGraph(
     animated = false
   ) => {
     const source = steps[from].stepId;
-    const vertical = kind === 'artifact' ? 'top' : kind === 'seq' ? '' : 'bottom';
+    const side = kind === 'artifact' ? 'right' : kind === 'seq' ? '' : 'left';
     edges.push({
       id: `${kind}:${source}->${target}`,
       type: 'flow',
       source,
       target,
-      sourceHandle: vertical ? `${vertical}-out` : 'right',
-      targetHandle: vertical ? `${vertical}-in` : 'left',
+      sourceHandle: side ? `${side}-out` : 'bottom',
+      targetHandle: side ? `${side}-in` : 'top',
       label,
       animated,
       data: { kind, lift: arcLift(kind, to - from) },
@@ -201,29 +209,37 @@ export function deriveStepGraph(
       });
   });
 
-  // Keep arcs and labels inside the fitted view.
-  let up = 0;
-  let down = 0;
+  // Keep arcs and labels inside the fitted view. An arc's label is centred on
+  // its outermost point, 0.75 * lift from the node's side.
+  let right = 0;
+  let left = 0;
   for (const e of edges) {
-    const reach = (e.data?.lift ?? 0) * 0.75 + (e.label ? LABEL_ROOM : 4);
-    if (e.data?.kind === 'artifact') up = Math.max(up, reach);
-    else if (e.data?.kind !== 'seq') down = Math.max(down, reach);
+    if (e.data?.kind === 'seq') continue;
+    const label = typeof e.label === 'string' ? e.label : '';
+    const reach = (e.data?.lift ?? 0) * 0.75 + (label ? labelHalfWidth(label) : 4);
+    if (e.data?.kind === 'artifact') right = Math.max(right, reach);
+    else left = Math.max(left, reach);
   }
-  if (up > 0) {
-    nodes.push(boundsNode('__bounds_top', -up));
+  if (right > 0) {
+    nodes.push(boundsNode('__bounds_right', NODE_W + right));
   }
-  if (down > 0) {
-    nodes.push(boundsNode('__bounds_bottom', NODE_H + down));
+  if (left > 0) {
+    nodes.push(boundsNode('__bounds_left', -left));
   }
 
-  return { nodes, edges };
+  const rows = steps.length + (pending ? 1 : 0);
+  return {
+    nodes,
+    edges,
+    size: { w: left + NODE_W + right, h: Math.max(rows - 1, 0) * PITCH + NODE_H },
+  };
 }
 
-function boundsNode(id: string, y: number): BoundsNode {
+function boundsNode(id: string, x: number): BoundsNode {
   return {
     id,
     type: 'bounds',
-    position: { x: 0, y },
+    position: { x, y: 0 },
     data: {},
     width: 1,
     height: 1,
@@ -235,23 +251,23 @@ function boundsNode(id: string, y: number): BoundsNode {
 /* Rendering                                                           */
 /* ------------------------------------------------------------------ */
 
-/** Invisible anchor points: sequence edges run left -> right, artifact arcs
- *  leave and enter through the top, evidence and retry arcs through the bottom. */
+/** Invisible anchor points: sequence edges run top -> bottom, artifact arcs
+ *  leave and enter on the right, evidence and retry arcs on the left. */
 function Handles() {
   return (
     <>
-      <Handle type="target" id="left" position={Position.Left} isConnectable={false} className="step-graph-handle" />
-      <Handle type="source" id="right" position={Position.Right} isConnectable={false} className="step-graph-handle" />
-      <Handle type="source" id="top-out" position={Position.Top} isConnectable={false} className="step-graph-handle" />
-      <Handle type="target" id="top-in" position={Position.Top} isConnectable={false} className="step-graph-handle" />
-      <Handle type="source" id="bottom-out" position={Position.Bottom} isConnectable={false} className="step-graph-handle" />
-      <Handle type="target" id="bottom-in" position={Position.Bottom} isConnectable={false} className="step-graph-handle" />
+      <Handle type="target" id="top" position={Position.Top} isConnectable={false} className="step-graph-handle" />
+      <Handle type="source" id="bottom" position={Position.Bottom} isConnectable={false} className="step-graph-handle" />
+      <Handle type="source" id="right-out" position={Position.Right} isConnectable={false} className="step-graph-handle" />
+      <Handle type="target" id="right-in" position={Position.Right} isConnectable={false} className="step-graph-handle" />
+      <Handle type="source" id="left-out" position={Position.Left} isConnectable={false} className="step-graph-handle" />
+      <Handle type="target" id="left-in" position={Position.Left} isConnectable={false} className="step-graph-handle" />
     </>
   );
 }
 
 function StepNodeView({ data }: NodeProps<StepNode>) {
-  const { step, index } = data;
+  const { step, index, active } = data;
   const look = stepLook(step);
   const human = stepHumanTitle(step);
   const raw = stepTitle(step);
@@ -262,10 +278,12 @@ function StepNodeView({ data }: NodeProps<StepNode>) {
       {/* A real link, like the strip chips: Tab reaches it, Enter or a click
           scrolls the step card into view. `nopan` stops a click from panning. */}
       {/* Opaque panel behind the translucent status tint, so arcs never show through */}
-      <div className="bg-panel">
+      {/* `active`: this step's card is the one in view in the trace beside. */}
+      <div className={`bg-panel ${active ? 'outline-2 outline-offset-2 outline-beam' : ''}`}>
         <a
           href={`#trace-${step.stepId}`}
           aria-label={stepAriaLabel(step, index)}
+          aria-current={active ? 'step' : undefined}
           title={`${step.stepId} · ${human}${raw && raw !== human ? ` (${raw})` : ''} · ${statusLabel}`}
           style={{ width: NODE_W, height: NODE_H }}
           className={`nopan pointer-events-auto block border border-t-[3px] px-2 py-1 hover:brightness-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beam ${look.strip}`}
@@ -330,15 +348,15 @@ function FlowEdgeView({
   if (kind === 'seq') {
     path = `M ${sourceX} ${sourceY} L ${targetX} ${targetY}`;
   } else {
-    // Leave from the right half of the source and arrive on the left half of
-    // the target, so incoming and outgoing arcs on one node don't share a point.
-    const dir = kind === 'artifact' ? -1 : 1;
-    const lift = (data?.lift ?? 24) * dir;
-    const sx = sourceX + NODE_W * 0.22;
-    const tx = targetX - NODE_W * 0.22;
-    path = `M ${sx} ${sourceY} C ${sx} ${sourceY + lift}, ${tx} ${targetY + lift}, ${tx} ${targetY}`;
-    labelX = (sx + tx) / 2;
-    labelY = sourceY + lift * 0.75;
+    // Leave from the lower half of the source's side and arrive on the upper
+    // half of the target's, so incoming and outgoing arcs don't share a point.
+    const dir = kind === 'artifact' ? 1 : -1;
+    const lift = (data?.lift ?? 36) * dir;
+    const sy = sourceY + ARC_OFFSET;
+    const ty = targetY - ARC_OFFSET;
+    path = `M ${sourceX} ${sy} C ${sourceX + lift} ${sy}, ${targetX + lift} ${ty}, ${targetX} ${ty}`;
+    labelX = sourceX + lift * 0.75;
+    labelY = (sy + ty) / 2;
   }
 
   const stroke = animated ? 'var(--color-beam)' : look.stroke;
@@ -381,14 +399,60 @@ const edgeTypes: EdgeTypes = { flow: FlowEdgeView };
 const FIT = { padding: 0.06, maxZoom: 1, minZoom: 0.2 };
 
 /** fitView on the <ReactFlow> prop only runs once, so refit whenever a step,
- *  the pending node or a taller arc is added. */
+ *  the pending node or a wider arc is added, or the pane is resized. */
 function RefitOnChange({ signature }: { signature: string }) {
   const { fitView } = useReactFlow();
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    void fitView({ ...FIT, duration: reduce ? 0 : 250 });
+    // Next frame: React Flow picks up a new pane size from its own observer.
+    const id = window.requestAnimationFrame(() => {
+      void fitView({ ...FIT, duration: reduce ? 0 : 250 });
+    });
+    return () => window.cancelAnimationFrame(id);
   }, [signature, fitView]);
   return null;
+}
+
+/** The step being read: the last step card whose top has crossed a reading
+ *  line just below the sticky header (the first step before any has). The line
+ *  sits high enough that a card jumped to from the graph counts as read.
+ *  Checked on scroll, so a fast scroll can't skip a card. */
+function useStepInView(stepIds: string[]): string | null {
+  const [inView, setInView] = useState<string | null>(null);
+  const key = stepIds.join('|');
+  useEffect(() => {
+    const ids = key ? key.split('|') : [];
+    // A dozen rect reads per scroll event is cheap, so no frame throttling.
+    const check = () => {
+      const header =
+        parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0;
+      const line = header + Math.min(160, (window.innerHeight - header) * 0.3);
+      let current = ids[0] ?? null;
+      for (const id of ids) {
+        const el = document.getElementById(`trace-${id}`);
+        if (el && el.getBoundingClientRect().top <= line) current = id;
+      }
+      setInView(current);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, [key]);
+  // A step from an earlier run can't be in view in this one.
+  return inView && stepIds.includes(inView) ? inView : null;
+}
+
+/** The pane's height: the graph's own height at the zoom its width allows
+ *  (never above 1), so short runs don't leave an empty pane. The column caps it
+ *  to the viewport, and fitView zooms out further if it has to. */
+function paneHeight(size: { w: number; h: number }, paneWidth: number): number {
+  const pad = 1 + 2 * FIT.padding;
+  const zoom = paneWidth > 0 ? Math.min(FIT.maxZoom, paneWidth / (size.w * pad)) : FIT.maxZoom;
+  return Math.max(160, Math.ceil(size.h * pad * zoom) + 40);
 }
 
 interface StepGraphProps {
@@ -398,22 +462,48 @@ interface StepGraphProps {
 
 export default function StepGraph({ steps, status }: StepGraphProps) {
   // App re-renders every second (UTC clock); only rebuild when the run changes.
-  const { nodes, edges } = useMemo(
-    () => deriveStepGraph(steps, status),
-    [steps, status]
+  const graph = useMemo(() => deriveStepGraph(steps, status), [steps, status]);
+  const stepIds = useMemo(() => steps.map((s) => s.stepId), [steps]);
+  const inView = useStepInView(stepIds);
+  const nodes = useMemo(
+    () =>
+      graph.nodes.map((n) =>
+        n.type === 'step' && n.id === inView ? { ...n, data: { ...n.data, active: true } } : n
+      ),
+    [graph.nodes, inView]
   );
-  const signature = nodes
-    .map((n) => `${n.id}@${n.position.y}`)
-    .join('|');
+
+  const paneRef = useRef<HTMLDivElement | null>(null);
+  const [pane, setPane] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = paneRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setPane((p) =>
+        p.w === Math.round(width) && p.h === Math.round(height)
+          ? p
+          : { w: Math.round(width), h: Math.round(height) }
+      );
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const signature =
+    graph.nodes.map((n) => `${n.id}@${n.position.x},${n.position.y}`).join('|') +
+    `#${pane.w}x${pane.h}`;
 
   return (
-    <nav aria-label="Agent flow graph" className="border border-line bg-panel">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-line px-3.5 py-2 text-xs">
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+    <nav aria-label="Agent flow graph" className="flex min-h-0 flex-col border border-line bg-panel">
+      <div className="space-y-1.5 border-b border-line px-3.5 py-2 text-xs">
+        <div>
           <span className="hud-title text-[12px]">Agent Flow</span>
-          <span className="text-mute">Click any step to jump to its details</span>
+          <p className="mt-0.5 text-mute">
+            Click a step to jump to its details. The step you are reading is outlined.
+          </p>
         </div>
-        <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-mute">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-mute">
           <li className="inline-flex items-center gap-1.5">
             <svg width="18" height="8" aria-hidden="true">
               <line x1="0" y1="4" x2="18" y2="4" stroke="#6d838a" strokeWidth="1.5" />
@@ -424,7 +514,7 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
             <svg width="18" height="8" aria-hidden="true">
               <line x1="0" y1="4" x2="18" y2="4" stroke="#4aa3e0" strokeWidth="1.5" />
             </svg>
-            Data passed (top)
+            Data passed (right)
           </li>
           <li className="inline-flex items-center gap-1.5">
             <svg width="18" height="8" aria-hidden="true">
@@ -438,7 +528,7 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
                 strokeDasharray="4 2"
               />
             </svg>
-            Retry (bottom)
+            Retry (left)
           </li>
           <li className="inline-flex items-center gap-1.5">
             <svg width="18" height="8" aria-hidden="true">
@@ -452,14 +542,18 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
                 strokeDasharray="2 2"
               />
             </svg>
-            Cited in answer (bottom)
+            Cited in answer (left)
           </li>
         </ul>
       </div>
-      <div className="step-graph h-[220px] px-3">
+      <div
+        ref={paneRef}
+        style={{ height: paneHeight(graph.size, pane.w) }}
+        className="step-graph min-h-0 shrink px-3"
+      >
         <ReactFlow<GraphNode, FlowEdge>
           nodes={nodes}
-          edges={edges}
+          edges={graph.edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           fitView
