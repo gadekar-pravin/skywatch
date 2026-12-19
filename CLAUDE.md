@@ -28,5 +28,5 @@ SkyWatch: a FastAPI backend (`backend/`, Python + uv) runs a Gemini ReAct agent 
 
 ## Repo etiquette
 - Commit directly to `main`. There is no remote or CI.
-- `logs/` holds committed, redacted grading runs. They may be regenerated, but must stay redacted.
+- `logs/` is gitignored, but the 4 graded runs that README.md links to are still tracked. New runs stay local unless someone runs `git add -f`. All logs must stay redacted.
 - `design-handoff/` is a gitignored temporary bundle, not source. Don't edit it.

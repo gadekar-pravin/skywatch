@@ -24,3 +24,6 @@ frontend/dist/
 
 # Temporary Claude Design upload bundle
 design-handoff/
+
+# New run logs (committed grading runs stay tracked)
+logs/
