@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
@@ -32,6 +33,7 @@ import { InfoTip } from './components/InfoTip';
 import { PassCards } from './components/PassCards';
 import { SkyDomeSvg } from './components/SkyDomeSvg';
 import { TracePanel } from './components/TracePanel';
+import type { SkywatchBrandLiveElement } from './custom-elements';
 import { INITIAL_RUN_STATE, runReducer } from './state/runReducer';
 import type {
   AlertDelivery,
@@ -130,9 +132,6 @@ export default function App() {
 
   const [livePos, setLivePos] = useState<LiveSatPosition | null>(null);
   const [liveKp, setLiveKp] = useState<KpInfo | null>(null);
-  const [utcClock, setUtcClock] = useState(() =>
-    new Date().toISOString().slice(11, 19)
-  );
   const [pulsedStepId, setPulsedStepId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -144,6 +143,8 @@ export default function App() {
   const closeRunStreamRef = useRef<(() => void) | null>(null);
   const sessionTokenRef = useRef(0);
   const pulseTimerRef = useRef<number | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const brandRef = useRef<SkywatchBrandLiveElement | null>(null);
 
   const refreshAlerts = useCallback(async () => {
     try {
@@ -205,13 +206,32 @@ export default function App() {
     }
   }, []);
 
-  // Tick UTC clock once per second
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setUtcClock(new Date().toISOString().slice(11, 19));
-    }, 1000);
-    return () => window.clearInterval(id);
+  // Publish the sticky header's height as --header-h, so anchors and the
+  // sticky instruments column sit below it instead of under it.
+  useLayoutEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const sync = () => root.style.setProperty('--header-h', `${el.offsetHeight}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--header-h');
+    };
   }, []);
+
+  // Feed the header live strip from the 1 Hz monitor stream. Without updates
+  // for 15 s it shows STALE on its own.
+  useEffect(() => {
+    if (!livePos) return;
+    brandRef.current?.update({
+      lat: livePos.latitude,
+      lon: livePos.longitude,
+      altKm: livePos.altitude_km,
+    });
+  }, [livePos]);
 
   // Bootstrap metadata on mount
   useEffect(() => {
@@ -449,34 +469,24 @@ export default function App() {
   return (
     <div className="hud-grid min-h-screen bg-void font-sans text-[13px] text-body">
       {/* Top Mission Control Header */}
-      <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-line bg-deck px-5 py-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex items-center gap-2.5">
-            <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-              <circle
-                cx="13"
-                cy="13"
-                r="5"
-                fill="none"
-                stroke="var(--color-brand)"
-                strokeWidth="1.5"
-              />
-              <ellipse
-                cx="13"
-                cy="13"
-                rx="12"
-                ry="5"
-                fill="none"
-                stroke="var(--color-brand)"
-                strokeWidth="1"
-                transform="rotate(-28 13 13)"
-              />
-              <circle cx="22.6" cy="7.4" r="2" fill="var(--color-sig-warn)" />
-            </svg>
-            <h1 className="font-display text-[17px] font-bold uppercase tracking-[0.16em] text-white">
-              SkyWatch <span className="text-brand">Mission Control</span>
-            </h1>
-          </div>
+      <header
+        ref={headerRef}
+        className="app-header z-30 flex flex-col gap-y-2.5 border-b border-line bg-deck/95 px-5 py-2.5 backdrop-blur-sm md:sticky md:top-0"
+      >
+        <h1 className="sr-only">SkyWatch Mission Control</h1>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {/* The static replay site has no position feed, so it shows the
+              brand only rather than a badge stuck on WAIT. */}
+          <skywatch-brand-live
+            ref={brandRef}
+            satellite={livePos?.name ?? 'ISS'}
+            brand-only={IS_STATIC_REPLAY ? '' : undefined}
+            title={
+              IS_STATIC_REPLAY
+                ? undefined
+                : 'Live position of the tracked satellite, updated every second. STALE means no update for 15 s.'
+            }
+          />
           {!IS_STATIC_REPLAY && (
             <label className="inline-flex items-center gap-2">
               <span className="lbl">Model</span>
@@ -494,16 +504,6 @@ export default function App() {
               </select>
             </label>
           )}
-          <span
-            className="inline-flex items-baseline gap-2"
-            aria-label="Current UTC time"
-            title="Coordinated Universal Time, used for orbital predictions"
-          >
-            <span className="lbl">UTC</span>
-            <span className="font-mono text-base font-medium text-white">
-              {utcClock}
-            </span>
-          </span>
           <span className="inline-flex items-center gap-2">
             <span className="lbl">Space Weather (Kp)</span>
             <InfoTip label="Space Weather (Kp)">
@@ -638,6 +638,11 @@ export default function App() {
           >
             How it works
           </button>
+
+          <skywatch-utc-clock
+            className="ml-auto pl-2"
+            title="Coordinated Universal Time, used for orbital predictions"
+          />
         </div>
       </header>
 
@@ -929,7 +934,7 @@ export default function App() {
             selector and its result are on screen together. Sticky at xl and
             capped to the viewport; scrolls inside on short screens. */}
         <aside
-          className="paper order-first min-w-0 space-y-4 xl:sticky xl:top-4 xl:order-none xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto"
+          className="paper order-first min-w-0 space-y-4 xl:sticky xl:top-[calc(var(--header-h,0px)_+_1rem)] xl:order-none xl:max-h-[calc(100dvh_-_var(--header-h,0px)_-_2rem)] xl:overflow-y-auto"
           aria-label="Orbital instruments"
         >
           <PassCards
