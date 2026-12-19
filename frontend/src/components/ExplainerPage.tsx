@@ -22,11 +22,11 @@ interface ExplainerPageProps {
 
 /** Plain-language summaries of the loop, shown under its diagram. */
 const LOOP_PLAIN = [
-  { title: 'Question', body: 'The clock freezes at the start, so every step uses the same “now”.' },
-  { title: 'Think', body: 'The AI decides what it needs next and which tool to ask.' },
-  { title: 'Act', body: 'A Python tool does the real work: orbit math, a weather lookup, or saving a reminder.' },
-  { title: 'Read', body: 'The tool sends back a short, labeled result like pass_1 instead of pages of raw numbers.' },
-  { title: 'Answer', body: 'When it has enough, the AI writes the answer and cites the steps it relied on.' },
+  { title: 'Question', term: 'Start', body: 'The clock freezes at the start, so every step uses the same “now”.' },
+  { title: 'Think', term: 'Thought', body: 'The AI decides what it needs next and which tool to ask.' },
+  { title: 'Act', term: 'Action', body: 'A Python tool does the real work: orbit math, a weather lookup, or saving a reminder.' },
+  { title: 'Read', term: 'Observation', body: 'The tool sends back a short, labeled result like pass_1, and the AI thinks again.' },
+  { title: 'Answer', term: 'Final answer', body: 'When it has enough, the AI writes the answer and cites the steps it relied on.' },
 ];
 
 /** The technical version of the loop, kept under "Under the hood". */
@@ -128,7 +128,7 @@ function findMatchingCompletedRun(
 
 const SECTIONS = [
   { id: 'h-why-tools', label: 'Why tools' },
-  { id: 'h-loop', label: 'Agent loop' },
+  { id: 'h-loop', label: 'ReAct loop' },
   { id: 'h-tools', label: 'The 6 tools' },
   { id: 'h-demos', label: 'Try it' },
 ];
@@ -353,17 +353,34 @@ export function ExplainerPage({
           </section>
 
           {/* 3. Inside the Python Agent Loop */}
-          <section aria-labelledby="h-loop" className="space-y-4">
-            <div className="space-y-1.5">
-              <h2 id="h-loop" className="scroll-mt-32 md:scroll-mt-20 hud-title text-beam">
-                Inside the Python Agent Loop (ReAct)
+          <section
+            aria-labelledby="h-loop"
+            className="-mx-5 space-y-4 border-y-2 border-beam/50 bg-beam/[0.04] px-5 py-8"
+          >
+            <div className="space-y-2.5 border-l-4 border-beam pl-4">
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-beam/80">
+                The core idea of this page
+              </p>
+              <h2
+                id="h-loop"
+                className="scroll-mt-32 md:scroll-mt-20 font-display text-xl font-bold uppercase tracking-[0.1em] text-white sm:text-2xl"
+              >
+                Inside the Python Agent Loop{' '}
+                <span className="normal-case text-beam">(ReAct)</span>
               </h2>
-              <p className="max-w-[80ch] text-[13.5px] leading-relaxed text-body">
-                The AI works in a loop: it thinks about what it needs, asks a
-                tool, reads the result, and repeats until it can answer,
-                stopping after at most 12 rounds. It is told to take its numbers
-                from the tools, and the answer points to the steps that produced
-                them.
+              <p className="max-w-[80ch] text-[14.5px] leading-relaxed text-body">
+                <strong className="text-white">ReAct</strong> stands for{' '}
+                <strong className="text-white">Reason + Act</strong>. Instead of
+                answering in one go, the AI works in a loop: it thinks about
+                what it needs (<em>Thought</em>), asks a Python tool to do it
+                (<em>Action</em>), reads the result (<em>Observation</em>), and
+                goes round again until it has enough to answer.
+              </p>
+              <p className="max-w-[80ch] text-[14.5px] leading-relaxed text-body">
+                Python runs the loop, not the AI. It allows at most 12 rounds
+                and keeps the last one for the answer. The AI is told to take
+                every number from a tool, and its answer cites the steps those
+                numbers came from.
               </p>
             </div>
 
@@ -371,11 +388,12 @@ export function ExplainerPage({
 
             <ol className="grid grid-cols-1 gap-2 sm:grid-cols-5">
               {LOOP_PLAIN.map((s, i) => (
-                <li key={s.title} className="border-t-2 border-t-beam/70 bg-void/50 px-2.5 py-2">
-                  <span className="font-mono text-[11px] font-bold text-beam">
+                <li key={s.title} className="border-t-2 border-t-beam/70 bg-void/50 px-3 py-2.5">
+                  <span className="font-mono text-xs font-bold text-beam">
                     {i + 1} · {s.title}
                   </span>
-                  <p className="mt-1 text-[11.5px] leading-snug text-mute">{s.body}</p>
+                  <span className="ml-1.5 font-mono text-[10.5px] text-dim">{s.term}</span>
+                  <p className="mt-1 text-[12.5px] leading-snug text-body">{s.body}</p>
                 </li>
               ))}
             </ol>
@@ -469,8 +487,10 @@ export function ExplainerPage({
               </div>
               <p className="text-[11.5px] leading-relaxed text-dim">
                 <strong className="text-mute">Guardrails &amp; caveats:</strong>{' '}
-                frozen run clock, duplicate-call prevention, no silent constraint
-                relaxation, server-only notification secrets. Optical visibility
+                frozen run clock, last round reserved for the answer,
+                duplicate-call prevention, citations to unfinished steps
+                dropped, no silent constraint relaxation, server-only
+                notification secrets. Optical visibility
                 indicates potential visibility based on geometry, darkness, and
                 clouds (brightness is not modelled); Doppler shift is a first-order
                 estimate; NOAA Kp is the latest observed 3-hour index.
