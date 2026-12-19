@@ -14,6 +14,8 @@
   --color-panel: #080d15;
   --color-line: #1a2836;
   --color-edge: #2a3b4d;
+  /* Borders of buttons, selects and inputs: at least 3:1 on every surface */
+  --color-control: #526a81;
 
   /* text */
   --color-ink: #e8f1f8;
@@ -102,7 +104,7 @@ body {
   .select {
     min-height: 36px;
     padding: 0 12px;
-    border: 1px solid var(--color-edge);
+    border: 1px solid var(--color-control);
     background-color: #0c141f;
     color: var(--color-body);
     font-family: var(--font-mono);
@@ -128,7 +130,7 @@ body {
   .btn:disabled,
   .select:disabled {
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: 0.6;
   }
   .btn:focus-visible,
   .select:focus-visible,
@@ -161,7 +163,7 @@ body {
   }
 
   .field {
-    border: 1px solid var(--color-edge);
+    border: 1px solid var(--color-control);
     background-color: var(--color-void);
     color: var(--color-ink);
   }
@@ -311,6 +313,41 @@ details.trace-details[open] > summary::before {
   rotate: 45deg;
 }
 
+/* Step graph (React Flow). Its own CSS sits in `@layer xyflow`, which loads
+   after Tailwind's layers, so these overrides stay unlayered to win. */
+.step-graph {
+  --xy-background-color: transparent;
+  --xy-attribution-background-color: transparent;
+}
+.step-graph .react-flow__handle.step-graph-handle {
+  opacity: 0;
+}
+.step-graph .react-flow__attribution a {
+  color: var(--color-dim);
+  font-family: var(--font-mono);
+}
+.step-graph .react-flow__controls {
+  gap: 2px;
+}
+.step-graph .react-flow__controls-button {
+  border: 1px solid var(--color-control);
+  background-color: #0c141f;
+  color: var(--color-body);
+  cursor: pointer;
+}
+.step-graph .react-flow__controls-button:hover {
+  border-color: var(--color-beam);
+  color: #ffffff;
+}
+.step-graph .react-flow__controls-button:focus-visible {
+  outline: 2px solid var(--color-beam);
+  outline-offset: 1px;
+}
+.step-graph .react-flow__controls-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 /* Motion. Every element has its finished look without these. */
 .step-in {
   animation: stepIn 0.45s ease-out both;
@@ -383,6 +420,10 @@ dialog[open].hud-dialog {
   }
   .scan::after {
     display: none;
+  }
+  /* React Flow's animated edge: keep the dashes, drop the marching */
+  .step-graph .react-flow__edge.animated path {
+    animation: none;
   }
   .step-pulse {
     animation: none;

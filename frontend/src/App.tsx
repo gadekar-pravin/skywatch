@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import {
   IS_STATIC_REPLAY,
   deleteAlert,
@@ -33,6 +41,10 @@ import type {
   RunSummary,
 } from './types';
 
+// React Flow lives in its own chunk, fetched when the step graph first renders
+// (the default view, but only once a run has steps; the idle page never loads it).
+const StepGraph = lazy(() => import('./components/StepGraph'));
+
 export default function App() {
   const [state, dispatch] = useReducer(runReducer, INITIAL_RUN_STATE);
 
@@ -50,6 +62,7 @@ export default function App() {
   const [replaySpeed, setReplaySpeed] = useState<'1x' | '2x' | 'instant'>('2x');
   const [exportOpen, setExportOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [stepView, setStepView] = useState<'steps' | 'graph'>('graph');
 
   const [rules, setRules] = useState<AlertRule[]>([]);
   const [deliveries, setDeliveries] = useState<AlertDelivery[]>([]);
@@ -641,6 +654,22 @@ export default function App() {
         </div>
       )}
 
+      {/* Step graph: full page width, above both columns. The Steps | Graph
+          toggle in the trace header swaps it for the compact step strip. */}
+      {state.steps.length > 0 && stepView === 'graph' && (
+        <div className="px-5 pt-4">
+          <Suspense
+            fallback={
+              <div className="flex h-[220px] items-center justify-center border border-line bg-panel font-mono text-xs text-dim">
+                Loading graph…
+              </div>
+            }
+          >
+            <StepGraph steps={state.steps} status={state.status} />
+          </Suspense>
+        </div>
+      )}
+
       {/* Grid: reasoning chain (hero, scrolls with the page) · sticky instruments.
           Below xl the instruments stack above the trace. */}
       <div className="grid grid-cols-1 items-start gap-4 px-5 pb-6 pt-4 xl:grid-cols-[minmax(0,1fr)_540px]">
@@ -656,6 +685,8 @@ export default function App() {
             pulsedStepId={pulsedStepId}
             errorMessage={state.errorMessage}
             onJumpToStep={(stepId) => triggerStepPulse(stepId)}
+            view={stepView}
+            onViewChange={setStepView}
           />
 
           <BareLlmDiff

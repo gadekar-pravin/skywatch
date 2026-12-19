@@ -101,7 +101,7 @@ export function PassCards({
                     isSelected
                       ? 'bg-beam/10 shadow-[inset_2px_0_0_var(--color-beam)]'
                       : 'hover:bg-white/[0.03]'
-                  } ${isRejected ? 'opacity-70' : ''}`}
+                  }`}
                 >
                   <span
                     className={`grid ${cols} items-center gap-x-1.5 font-mono text-xs`}
@@ -130,7 +130,7 @@ export function PassCards({
                     >
                       {p.pass_id}
                     </span>
-                    <span className="whitespace-nowrap text-body">
+                    <span className={`whitespace-nowrap ${isRejected ? 'text-mute' : 'text-body'}`}>
                       {p.culmination_local}
                     </span>
                     <span className="whitespace-nowrap text-right text-white">

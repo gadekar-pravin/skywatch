@@ -95,7 +95,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
                   cy={cy}
                   r={r}
                   fill="none"
-                  stroke={el === 0 ? '#3a7f9a' : '#2a3b4d'}
+                  stroke={el === 0 ? '#3a7f9a' : '#526a81'}
                   strokeWidth={el === 0 ? 1.5 : 1}
                 />
                 {el > 0 && (
@@ -117,7 +117,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
             y1={cy - R}
             x2={cx}
             y2={cy + R}
-            stroke="#1a2836"
+            stroke="#2a3b4d"
             strokeWidth="1"
           />
           <line
@@ -125,7 +125,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
             y1={cy}
             x2={cx + R}
             y2={cy}
-            stroke="#1a2836"
+            stroke="#2a3b4d"
             strokeWidth="1"
           />
 

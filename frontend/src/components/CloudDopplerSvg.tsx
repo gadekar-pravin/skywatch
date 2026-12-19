@@ -131,7 +131,7 @@ export function CloudDopplerSvg({
                       y1={y}
                       x2={W - Rm}
                       y2={y}
-                      stroke="#1a2836"
+                      stroke="#2a3b4d"
                       strokeWidth="1"
                     />
                     <text
@@ -255,7 +255,7 @@ export function CloudDopplerSvg({
                 y1={dopMidY}
                 x2={W - Rm}
                 y2={dopMidY}
-                stroke="#2a3b4d"
+                stroke="#526a81"
                 strokeWidth="1"
               />
               <line
@@ -263,7 +263,7 @@ export function CloudDopplerSvg({
                 y1={dopMidY - dopAmp}
                 x2={L + plotW / 2}
                 y2={dopMidY + dopAmp}
-                stroke="#1a2836"
+                stroke="#2a3b4d"
                 strokeDasharray="3 3"
               />
               <polyline
