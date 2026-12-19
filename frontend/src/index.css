@@ -217,6 +217,63 @@ body {
       0 24px 80px rgba(0, 0, 0, 0.7);
   }
 
+  /* Compact `?` disclosure trigger & top-layer popover panel.
+     Reset typography explicitly so `.lbl` / `.hud-title` ancestors cannot force
+     uppercase or wide tracking onto help copy. */
+  .info-tip-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border-radius: 9999px;
+    border: 1px solid var(--color-control);
+    background-color: #0c141f;
+    color: var(--color-mute);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: none;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .info-tip-btn:hover,
+  .info-tip-btn[aria-expanded="true"] {
+    border-color: var(--color-beam);
+    color: var(--color-beam);
+  }
+  .info-tip-btn:focus-visible {
+    outline: 2px solid var(--color-beam);
+    outline-offset: 2px;
+  }
+
+  .info-tip-panel {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: max-content;
+    max-width: min(280px, calc(100vw - 16px));
+    padding: 10px 12px;
+    border: 1px solid var(--color-beam);
+    background-color: #0b1220;
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: left;
+    white-space: normal;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    z-index: 60;
+  }
+
   /* Markdown in the final answer (Tailwind preflight strips list and
      heading styles, so restore them here). */
   .answer-md > * + * {
@@ -431,7 +488,13 @@ dialog[open].hud-dialog {
   }
 }
 
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
 dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
   background: rgba(2, 5, 10, 0.78);
   backdrop-filter: blur(3px);
 }

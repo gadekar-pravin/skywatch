@@ -1,3 +1,4 @@
+import { IS_STATIC_REPLAY } from '../api';
 import type { TraceStep } from '../types';
 import { MissionResult } from './MissionResult';
 import { stepLook, stepTitle } from './stepLook';
@@ -103,8 +104,10 @@ export function TracePanel({
         </div>
 
         {status === 'idle' ? (
-          <p className="font-mono text-xs text-mute" role="status">
-            Ready · Select a preset or enter a mission prompt
+          <p className="text-xs text-mute" role="status">
+            {IS_STATIC_REPLAY
+              ? 'Loading recorded mission…'
+              : 'Waiting for a mission to start.'}
           </p>
         ) : (
           <div role="status" className="flex flex-wrap gap-x-7 gap-y-2.5">

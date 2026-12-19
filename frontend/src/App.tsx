@@ -27,6 +27,7 @@ import { BareLlmDiff } from './components/BareLlmDiff';
 import { CloudDopplerSvg } from './components/CloudDopplerSvg';
 import { ExportDialog } from './components/ExportDialog';
 import { GlobePanel } from './components/GlobePanel';
+import { InfoTip } from './components/InfoTip';
 import { PassCards } from './components/PassCards';
 import { SkyDomeSvg } from './components/SkyDomeSvg';
 import { TracePanel } from './components/TracePanel';
@@ -45,10 +46,59 @@ import type {
 // (the default view, but only once a run has steps; the idle page never loads it).
 const StepGraph = lazy(() => import('./components/StepGraph'));
 
+/** Preferred preset IDs for the static replay site's initial landing run
+ *  (favoring scored runs over unscored ones, choosing the newest match first). */
+const PREFERRED_SCORED_PRESET_IDS = new Set([
+  'pass-countdown-alert',
+  'iss-radio-doppler',
+]);
+
+function formatUtcStamp(iso: string): string {
+  return iso.slice(0, 16).replace('T', ' ') + ' UTC';
+}
+
+function formatRunOptionLabel(run: RunSummary, presets: PresetItem[]): string {
+  const stamp = run.started_at.slice(5, 16).replace('T', ' ');
+  const matched = presets.find((p) => p.prompt.trim() === run.prompt.trim());
+  if (matched) {
+    return `${stamp} · ${matched.label}`;
+  }
+  const clean = run.prompt.trim();
+  const shortPrompt = clean.length > 44 ? `${clean.slice(0, 44)}…` : clean;
+  return `${stamp} · ${shortPrompt}`;
+}
+
+function pickInitialStaticRun(
+  runs: RunSummary[],
+  presets: PresetItem[]
+): RunSummary | null {
+  if (runs.length === 0) return null;
+  const completed = runs.filter((r) => r.status === 'completed');
+
+  const preferredPrompts = new Set(
+    presets
+      .filter((p) => PREFERRED_SCORED_PRESET_IDS.has(p.preset_id))
+      .map((p) => p.prompt.trim())
+  );
+  const newestPreferred = completed.find((r) =>
+    preferredPrompts.has(r.prompt.trim())
+  );
+  if (newestPreferred) return newestPreferred;
+
+  const allPresetPrompts = new Set(presets.map((p) => p.prompt.trim()));
+  const newestPreset = completed.find((r) =>
+    allPresetPrompts.has(r.prompt.trim())
+  );
+  if (newestPreset) return newestPreset;
+
+  return runs[0];
+}
+
 export default function App() {
   const [state, dispatch] = useReducer(runReducer, INITIAL_RUN_STATE);
 
   const [presets, setPresets] = useState<PresetItem[]>([]);
+  const [presetsLoaded, setPresetsLoaded] = useState(false);
   const [models, setModels] = useState<string[]>([
     'gemini-3.8-flash',
     'gemini-helium',
@@ -82,6 +132,7 @@ export default function App() {
   const [starting, setStarting] = useState(false);
   // The prompt of the run on screen; the command bar shrinks to echo it.
   const [runPrompt, setRunPrompt] = useState<string | null>(null);
+  const [runStartedAt, setRunStartedAt] = useState<string | null>(null);
   const [editingPrompt, setEditingPrompt] = useState(false);
 
   const closeRunStreamRef = useRef<(() => void) | null>(null);
@@ -127,7 +178,8 @@ export default function App() {
           setActivePresetId(res.presets[0].preset_id);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setPresetsLoaded(true));
     void refreshRuns();
     void refreshAlerts();
     fetchNotificationSettings()
@@ -203,6 +255,7 @@ export default function App() {
       if (myToken !== sessionTokenRef.current) return;
       dispatch({ type: 'RESET', mode: 'live', runId: run_id });
       setRunPrompt(prompt);
+      setRunStartedAt(null);
       setEditingPrompt(false);
       closeRunStreamRef.current = openRunStream(
         run_id,
@@ -239,6 +292,8 @@ export default function App() {
 
   const handleReplayRun = async (runId: string) => {
     if (!runId) return;
+    // Prevent a delayed initial auto-replay from overriding a manual choice.
+    autoReplayStartedRef.current = true;
     closeRunStreamRef.current?.();
     closeRunStreamRef.current = null;
     const myToken = ++sessionTokenRef.current;
@@ -251,6 +306,7 @@ export default function App() {
       setPromptInput(run.prompt);
       dispatch({ type: 'RESET', mode: 'replay', runId });
       setRunPrompt(run.prompt);
+      setRunStartedAt(run.started_at);
       setEditingPrompt(false);
 
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -285,15 +341,17 @@ export default function App() {
     }
   };
 
-  // Static replay site: open on the newest saved run instead of an empty page.
+  // Static replay site: open on a strong saved preset run instead of an empty page.
   const autoReplayStartedRef = useRef(false);
   useEffect(() => {
     if (!IS_STATIC_REPLAY || autoReplayStartedRef.current) return;
-    if (savedRuns.length === 0) return;
+    if (!presetsLoaded || savedRuns.length === 0) return;
+    const initialRun = pickInitialStaticRun(savedRuns, presets);
+    if (!initialRun) return;
     autoReplayStartedRef.current = true;
-    void handleReplayRun(savedRuns[0].run_id);
+    void handleReplayRun(initialRun.run_id);
     // handleReplayRun is recreated each render; the ref keeps this to one call.
-  }, [savedRuns]);
+  }, [savedRuns, presets, presetsLoaded]);
 
   const selectedPass =
     state.passes && state.selectedPassId
@@ -394,6 +452,11 @@ export default function App() {
           </span>
           <span className="inline-flex items-center gap-2">
             <span className="lbl">NOAA Kp</span>
+            <InfoTip label="Space Weather (Kp)">
+              Observed planetary geomagnetic activity (0–9). Values 5+ indicate
+              geomagnetic storms that can disrupt radio signals and trigger
+              auroras.
+            </InfoTip>
             <span className="flex gap-0.5" aria-hidden="true">
               {Array.from({ length: 9 }, (_, i) => (
                 <span
@@ -445,12 +508,12 @@ export default function App() {
                   e.target.value = '';
                 }}
                 disabled={isRunning}
-                className="select max-w-[200px]"
+                className="select max-w-[260px]"
               >
                 <option value="">Replay saved run…</option>
                 {savedRuns.map((r) => (
                   <option key={r.run_id} value={r.run_id}>
-                    {r.started_at.slice(5, 16)} · {r.prompt.slice(0, 28)}
+                    {formatRunOptionLabel(r, presets)}
                   </option>
                 ))}
               </select>
@@ -575,32 +638,36 @@ export default function App() {
               </div>
             </div>
             {presets.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="lbl mr-1">Presets</span>
-                {presets.map((p) => {
-                  const isActive = activePresetId === p.preset_id;
-                  return (
-                    <button
-                      key={p.preset_id}
-                      type="button"
-                      disabled={isRunning}
-                      aria-pressed={isActive}
-                      title={p.hint}
-                      onClick={() => {
-                        setPromptInput(p.prompt);
-                        setActivePresetId(p.preset_id);
-                        void handleStartMission(p.prompt, p.preset_id);
-                      }}
-                      className={`btn min-h-8 px-3 font-sans text-[12.5px] ${
-                        isActive ? 'border-beam text-beam' : 'text-mute'
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  );
-                })}
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="lbl mr-1">Quick examples (click to run)</span>
+                  {presets.map((p) => {
+                    const isActive = activePresetId === p.preset_id;
+                    return (
+                      <button
+                        key={p.preset_id}
+                        type="button"
+                        disabled={isRunning}
+                        aria-pressed={isActive}
+                        title={p.hint}
+                        onClick={() => {
+                          setPromptInput(p.prompt);
+                          setActivePresetId(p.preset_id);
+                          void handleStartMission(p.prompt, p.preset_id);
+                        }}
+                        className={`btn min-h-8 px-3 font-sans text-[12.5px] ${
+                          isActive ? 'border-beam text-beam' : 'text-mute'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 {activePreset && (
-                  <span className="text-xs text-dim">{activePreset.hint}</span>
+                  <p className="text-xs text-dim">
+                    Selected example: {activePreset.hint}
+                  </p>
                 )}
               </div>
             )}
@@ -623,19 +690,92 @@ export default function App() {
             )}
           </div>
         )}
-        {IS_STATIC_REPLAY && (
+        {IS_STATIC_REPLAY ? (
           <p className="mt-2 text-xs text-mute">
             Read-only replay site: these are recorded runs of the SkyWatch
-            agent, played back step by step. Pick another run from{' '}
+            agent, played back step by step.
+            {runStartedAt && (
+              <>
+                {' '}
+                <span className="font-mono text-body">
+                  Recorded {formatUtcStamp(runStartedAt)}
+                </span>
+                .
+              </>
+            )}{' '}
+            Pick another recording from{' '}
             <span className="text-body">Replay saved run…</span> above.
           </p>
-        )}
+        ) : isReplay && runStartedAt ? (
+          <p className="mt-2 text-xs text-mute">
+            Replaying recorded run from{' '}
+            <span className="font-mono text-body">
+              {formatUtcStamp(runStartedAt)}
+            </span>{' '}
+            (live satellite position and alert banners are hidden during replay).
+          </p>
+        ) : null}
         {startError && (
           <p className="mt-2 text-xs text-sig-err" role="alert">
             {startError}
           </p>
         )}
       </section>
+
+      {/* Idle onboarding strip: sits full-width above the grid so it is never
+          buried beneath the instruments column on viewports below xl. */}
+      {!IS_STATIC_REPLAY && state.status === 'idle' && state.steps.length === 0 && (
+        <section
+          aria-labelledby="h-onboarding"
+          className="px-5 pt-4"
+        >
+          <div className="hud border-beam/30 px-4 py-3.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="h-onboarding" className="hud-title text-beam">
+                How SkyWatch Works
+              </h2>
+              <span className="text-xs text-mute">
+                Python ReAct agent + live orbital &amp; weather tools
+              </span>
+            </div>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-body">
+              SkyWatch shows how a Python AI agent uses tools to predict
+              satellite passes. Pick an example above to run it, follow each
+              step, then select a pass to see where to look.
+            </p>
+            <ol className="mt-3 grid grid-cols-1 gap-2.5 text-xs md:grid-cols-3">
+              <li className="border border-line bg-void/60 px-3 py-2">
+                <span className="font-mono font-bold text-beam">01</span>{' '}
+                <span className="font-semibold text-ink">Start a mission</span>
+                <p className="mt-0.5 text-mute">
+                  Click any quick example above or ask about a satellite and
+                  city.
+                </p>
+              </li>
+              <li className="border border-line bg-void/60 px-3 py-2">
+                <span className="font-mono font-bold text-beam">02</span>{' '}
+                <span className="font-semibold text-ink">
+                  Watch the agent work
+                </span>
+                <p className="mt-0.5 text-mute">
+                  See each thought, tool call, live orbit calculation, and cloud
+                  check stream in.
+                </p>
+              </li>
+              <li className="border border-line bg-void/60 px-3 py-2">
+                <span className="font-mono font-bold text-beam">03</span>{' '}
+                <span className="font-semibold text-ink">
+                  Inspect any pass
+                </span>
+                <p className="mt-0.5 text-mute">
+                  Select a ranked pass to plot its ground track on the 3D globe
+                  and path across the sky map.
+                </p>
+              </li>
+            </ol>
+          </div>
+        </section>
+      )}
 
       {/* New-alert banner stays on the page; the full alerts panel is a drawer */}
       {!isReplay && latestBanner && (
@@ -692,7 +832,12 @@ export default function App() {
           />
 
           <BareLlmDiff
-            visible={compareBare || state.bareResult !== null}
+            visible={
+              state.bareResult !== null ||
+              (state.mode === 'live' &&
+                state.status === 'running' &&
+                state.compareBareLlm)
+            }
             bareResult={state.bareResult}
             model={state.model || selectedModel}
             tle={state.tle}
@@ -745,12 +890,14 @@ export default function App() {
             )}
           </div>
 
-          <CloudDopplerSvg
-            passes={state.passes}
-            selectedPass={selectedPass}
-            weather={state.weather}
-            score={state.score}
-          />
+          {(state.passes !== null || state.weather !== null) && (
+            <CloudDopplerSvg
+              passes={state.passes}
+              selectedPass={selectedPass}
+              weather={state.weather}
+              score={state.score}
+            />
+          )}
         </aside>
       </div>
 
