@@ -274,21 +274,66 @@ export default function App() {
     : state.weather?.kp ?? liveKp;
   const isRunning = starting || (state.status === 'running' && state.mode === 'live');
 
+
+  // Presentation-only values for the header Kp gauge (no state involved)
+  const kpValue = displayedKp ? displayedKp.latest : null;
+  const kpLit =
+    kpValue === null ? 0 : Math.max(0, Math.min(9, Math.round(kpValue)));
+  const kpText =
+    kpValue === null
+      ? 'text-dim'
+      : kpValue >= 5
+        ? 'text-sig-err'
+        : kpValue >= 4
+          ? 'text-sig-warn'
+          : 'text-sig-ok';
+  const kpFill =
+    kpValue === null
+      ? 'bg-edge'
+      : kpValue >= 5
+        ? 'bg-sig-err'
+        : kpValue >= 4
+          ? 'bg-sig-warn'
+          : 'bg-sig-ok';
+
   return (
-    <div className="min-h-screen bg-[#060a14] text-slate-100">
+    <div className="hud-grid min-h-screen bg-void font-sans text-[13px] text-body">
       {/* Top Mission Control Header */}
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-800 bg-slate-950/90 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-base font-semibold tracking-wide text-slate-50">
-            SkyWatch Mission Control
-          </h1>
-          <label className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-            <span>Model</span>
+      <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-line bg-deck px-5 py-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex items-center gap-2.5">
+            <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+              <circle
+                cx="13"
+                cy="13"
+                r="5"
+                fill="none"
+                stroke="#5ad7ff"
+                strokeWidth="1.5"
+              />
+              <ellipse
+                cx="13"
+                cy="13"
+                rx="12"
+                ry="5"
+                fill="none"
+                stroke="#5ad7ff"
+                strokeWidth="1"
+                transform="rotate(-28 13 13)"
+              />
+              <circle cx="22.6" cy="7.4" r="2" fill="#ffb547" />
+            </svg>
+            <h1 className="font-display text-[17px] font-bold uppercase tracking-[0.16em] text-white">
+              SkyWatch <span className="text-beam">Mission Control</span>
+            </h1>
+          </div>
+          <label className="inline-flex items-center gap-2">
+            <span className="lbl">Model</span>
             <select
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
               disabled={isRunning}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs text-sky-300 focus:border-sky-400 focus:outline-none disabled:opacity-60"
+              className="select text-beam"
             >
               {models.map((m) => (
                 <option key={m} value={m}>
@@ -298,21 +343,56 @@ export default function App() {
             </select>
           </label>
           <span
-            className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 font-mono text-xs text-slate-300"
+            className="inline-flex items-baseline gap-2"
             aria-label="Current UTC time"
           >
-            UTC {utcClock}
+            <span className="lbl">UTC</span>
+            <span className="font-mono text-base font-medium text-white">
+              {utcClock}
+            </span>
           </span>
-          <span className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-0.5 text-xs text-emerald-300">
-            {displayedKp
-              ? `NOAA Kp ${displayedKp.latest} · ${displayedKp.label}`
-              : 'NOAA Kp · standby'}
+          <span className="inline-flex items-center gap-2">
+            <span className="lbl">NOAA Kp</span>
+            <span className="flex gap-0.5" aria-hidden="true">
+              {Array.from({ length: 9 }, (_, i) => (
+                <span
+                  key={i}
+                  className={`h-3.5 w-[7px] ${i < kpLit ? kpFill : 'bg-line'}`}
+                />
+              ))}
+            </span>
+            <span className={`font-mono text-xs font-medium uppercase ${kpText}`}>
+              {displayedKp
+                ? `${displayedKp.latest} · ${displayedKp.label}`
+                : 'standby'}
+            </span>
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {state.mode === 'replay' ? (
+            <span className="chip chip-solid-warn min-h-9 px-3">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path
+                  d="M2 6a4 4 0 1 0 1.2-2.8M2 1.5v2.2h2.2"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                />
+              </svg>
+              REPLAY
+            </span>
+          ) : state.mode === 'live' ? (
+            <span className="chip min-h-9 border-beam px-3 text-beam">
+              <span className="blink" aria-hidden="true">
+                ●
+              </span>
+              LIVE
+            </span>
+          ) : null}
+
           {savedRuns.length > 0 && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <label className="sr-only" htmlFor="replay-select">
                 Replay saved run
               </label>
@@ -324,7 +404,7 @@ export default function App() {
                   e.target.value = '';
                 }}
                 disabled={isRunning}
-                className="max-w-[190px] rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 focus:border-sky-400 focus:outline-none disabled:opacity-50"
+                className="select max-w-[200px]"
               >
                 <option value="">Replay saved run…</option>
                 {savedRuns.map((r) => (
@@ -339,7 +419,7 @@ export default function App() {
                 onChange={(e) =>
                   setReplaySpeed(e.target.value as '1x' | '2x' | 'instant')
                 }
-                className="rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-1 font-mono text-xs text-slate-300"
+                className="select"
               >
                 <option value="1x">1x</option>
                 <option value="2x">2x</option>
@@ -352,12 +432,16 @@ export default function App() {
             type="button"
             aria-pressed={compareBare}
             onClick={() => setCompareBare((v) => !v)}
-            className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs ${
-              compareBare
-                ? 'border-amber-400 bg-amber-400/15 text-amber-200'
-                : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+            className={`btn ${
+              compareBare ? 'border-sig-warn bg-sig-warn/15 text-sig-warn' : ''
             }`}
           >
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 border ${
+                compareBare ? 'border-sig-warn bg-sig-warn' : 'border-dim'
+              }`}
+            />
             Compare bare LLM
           </button>
 
@@ -365,25 +449,22 @@ export default function App() {
             type="button"
             disabled={!state.runId}
             onClick={() => setExportOpen(true)}
-            className="cursor-pointer rounded-lg border border-sky-400 bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-45"
+            className="btn btn-primary"
           >
             Export grading bundle
           </button>
         </div>
       </header>
 
-      {/* 3-Panel Mission Control Grid */}
-      <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[290px_minmax(0,1fr)_380px]">
+      {/* Mission Control Grid: controls · trace (hero) · orbital instruments */}
+      <div className="grid grid-cols-1 items-start gap-4 px-5 pb-6 pt-4 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_390px]">
         {/* Left Rail: Mission, Presets, Watchers */}
         <aside className="min-w-0 space-y-4" aria-label="Mission controls">
-          <section
-            className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-900/70 p-3"
-            aria-labelledby="h-mission"
-          >
-            <h2 id="h-mission" className="text-sm font-semibold text-slate-100">
+          <section className="hud space-y-2.5 p-3.5" aria-labelledby="h-mission">
+            <h2 id="h-mission" className="hud-title">
               Mission Prompt
             </h2>
-            <label htmlFor="mission-prompt" className="sr-only">
+            <label htmlFor="mission-prompt" className="lbl block">
               Ask SkyWatch agent
             </label>
             <textarea
@@ -395,54 +476,74 @@ export default function App() {
                 setActivePresetId(null);
               }}
               placeholder="Ask SkyWatch to plan an ISS optical pass, compute RF Doppler shift, or arm a sky alert…"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-xs leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-sky-400 focus:outline-none"
+              className="field w-full resize-y p-2.5 text-[13px] leading-relaxed"
             />
             <button
               type="button"
               disabled={isRunning || !promptInput.trim()}
               onClick={() => void handleStartMission()}
-              className="w-full cursor-pointer rounded-lg bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-primary min-h-11 w-full font-display text-sm uppercase tracking-[0.16em]"
             >
-              {isRunning ? 'Mission running…' : 'Run Mission'}
+              {isRunning ? (
+                <>
+                  <span className="blink" aria-hidden="true">
+                    ●
+                  </span>
+                  Mission running…
+                </>
+              ) : (
+                'Run Mission'
+              )}
             </button>
             {startError && (
-              <p className="text-xs text-rose-300" role="alert">
+              <p className="text-xs text-sig-err" role="alert">
                 {startError}
               </p>
             )}
           </section>
 
-          <section
-            className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3"
-            aria-labelledby="h-presets"
-          >
-            <h2 id="h-presets" className="text-sm font-semibold text-slate-100">
+          <section className="hud space-y-2 p-3.5" aria-labelledby="h-presets">
+            <h2 id="h-presets" className="hud-title">
               Curated Demo Presets
             </h2>
-            <div className="space-y-1.5">
-              {presets.map((p) => (
-                <button
-                  key={p.preset_id}
-                  type="button"
-                  disabled={isRunning}
-                  aria-pressed={activePresetId === p.preset_id}
-                  onClick={() => {
-                    setPromptInput(p.prompt);
-                    setActivePresetId(p.preset_id);
-                    void handleStartMission(p.prompt, p.preset_id);
-                  }}
-                  className={`w-full cursor-pointer rounded-lg border p-2 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                    activePresetId === p.preset_id
-                      ? 'border-sky-400 bg-sky-950/30'
-                      : 'border-slate-800 bg-slate-950/60 hover:border-slate-600'
-                  }`}
-                >
-                  <div className="text-xs font-semibold text-slate-100">
-                    {p.label}
-                  </div>
-                  <div className="mt-0.5 text-xs text-slate-400">{p.hint}</div>
-                </button>
-              ))}
+            <div className="space-y-2">
+              {presets.map((p, i) => {
+                const isActive = activePresetId === p.preset_id;
+                return (
+                  <button
+                    key={p.preset_id}
+                    type="button"
+                    disabled={isRunning}
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      setPromptInput(p.prompt);
+                      setActivePresetId(p.preset_id);
+                      void handleStartMission(p.prompt, p.preset_id);
+                    }}
+                    className={`flex w-full cursor-pointer gap-2.5 border p-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                      isActive
+                        ? 'border-beam bg-beam/10'
+                        : 'border-line bg-void hover:border-edge'
+                    }`}
+                  >
+                    <span
+                      className={`font-mono text-xs font-bold ${
+                        isActive ? 'text-beam' : 'text-dim'
+                      }`}
+                    >
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-semibold text-white">
+                        {p.label}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-mute">
+                        {p.hint}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </section>
 
@@ -474,41 +575,8 @@ export default function App() {
           />
         </aside>
 
-        {/* Center Canvas: Globe + Ranked Pass Cards + Sky-Dome & Cloud/Doppler */}
-        <main className="min-w-0 space-y-4">
-          <GlobePanel
-            mode={state.mode}
-            location={state.location}
-            passes={state.passes}
-            selectedPass={selectedPass}
-            livePosition={isReplay ? null : livePos}
-          />
-
-          <PassCards
-            key={state.runId ?? 'idle'}
-            passes={state.passes}
-            weather={state.weather}
-            score={state.score}
-            selectedPassId={selectedPass?.pass_id ?? null}
-            onSelectPass={(passId) => {
-              dispatch({ type: 'SELECT_PASS', passId });
-              triggerStepPulse(state.scoreStepId);
-            }}
-          />
-
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <SkyDomeSvg selectedPass={selectedPass} />
-            <CloudDopplerSvg
-              passes={state.passes}
-              selectedPass={selectedPass}
-              weather={state.weather}
-              score={state.score}
-            />
-          </div>
-        </main>
-
-        {/* Right Rail: Bare LLM Diff + Live Reasoning & Tool Trace */}
-        <aside className="min-w-0 space-y-3" aria-label="Agent reasoning trace">
+        {/* Centre (hero): Bare LLM Diff + Live Reasoning & Tool Trace */}
+        <main className="min-w-0 space-y-4" aria-label="Agent reasoning trace">
           <BareLlmDiff
             visible={compareBare || state.bareResult !== null}
             bareResult={state.bareResult}
@@ -532,6 +600,40 @@ export default function App() {
             errorMessage={state.errorMessage}
             pulsedStepId={pulsedStepId}
             onJumpToStep={(stepId) => triggerStepPulse(stepId)}
+          />
+        </main>
+
+        {/* Right Rail: Globe + Ranked Pass Cards + Sky-Dome & Cloud/Doppler */}
+        <aside
+          className="grid min-w-0 grid-cols-1 items-start gap-4 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1"
+          aria-label="Orbital instruments"
+        >
+          <GlobePanel
+            mode={state.mode}
+            location={state.location}
+            passes={state.passes}
+            selectedPass={selectedPass}
+            livePosition={isReplay ? null : livePos}
+          />
+
+          <PassCards
+            key={state.runId ?? 'idle'}
+            passes={state.passes}
+            weather={state.weather}
+            score={state.score}
+            selectedPassId={selectedPass?.pass_id ?? null}
+            onSelectPass={(passId) => {
+              dispatch({ type: 'SELECT_PASS', passId });
+              triggerStepPulse(state.scoreStepId);
+            }}
+          />
+
+          <SkyDomeSvg selectedPass={selectedPass} />
+          <CloudDopplerSvg
+            passes={state.passes}
+            selectedPass={selectedPass}
+            weather={state.weather}
+            score={state.score}
           />
         </aside>
       </div>

@@ -111,65 +111,69 @@ export function AlertsPanel({
   const activeRules = rules.filter((r) => r.active);
 
   return (
-    <section
-      className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3"
-      aria-labelledby="h-alerts"
-    >
+    <section className="hud space-y-3 p-3.5" aria-labelledby="h-alerts">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="h-alerts" className="text-sm font-semibold text-slate-100">
+        <h2 id="h-alerts" className="hud-title">
           Watchers &amp; Alerts
         </h2>
-        <span className="font-mono text-xs text-slate-400">
+        <span
+          className={`lbl ${activeRules.length > 0 ? 'text-sig-ok' : ''}`}
+        >
           {activeRules.length} active
         </span>
       </div>
 
       {activeRules.length === 0 ? (
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-mute">
           No active watchers. Run preset 4 or ask the agent to arm a pass
           countdown, proximity, or Kp alert.
         </p>
       ) : (
-        <ul className="space-y-1.5 text-xs">
+        <ul className="space-y-2 text-xs">
           {activeRules.map((r) => (
             <li
               key={r.alert_id}
-              className="flex items-start justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 p-2"
+              className="space-y-1.5 border border-sig-ok/40 bg-sig-ok/5 p-2.5"
             >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full border border-emerald-400/50 bg-emerald-400/10 px-1.5 py-0.5 text-xs text-emerald-300">
-                    ARMED
-                  </span>
-                  <span className="font-mono text-slate-200">{r.rule_type}</span>
-                  <span className="text-slate-400">({r.channel})</span>
-                </div>
-                <p className="mt-1 break-words leading-snug text-slate-400">
-                  {r.rule_type === 'pass_countdown'
-                    ? `${String(r.config.satellite_name ?? '')} · T-${String(r.config.lead_minutes ?? '')}m · ${String(r.config.fires_at_local ?? '')}`
-                    : r.rule_type === 'kp_threshold'
-                      ? `NOAA Kp ≥ ${String(r.config.kp_threshold ?? '')}`
-                      : `${String(r.config.satellite_name ?? '')} ≥ ${String(r.config.min_elevation_deg ?? '')}° (${String(r.config.location_name ?? '')})`}
-                </p>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-[0.14em] text-sig-ok">
+                  <span
+                    aria-hidden="true"
+                    className="blink h-2 w-2 rounded-full bg-sig-ok"
+                  />
+                  ARMED
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleDelete(r.alert_id)}
+                  className="btn min-h-7 px-2 hover:border-sig-err hover:text-sig-err"
+                  aria-label={`Remove alert ${r.alert_id}`}
+                >
+                  Remove
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleDelete(r.alert_id)}
-                className="cursor-pointer rounded border border-slate-700 px-1.5 py-0.5 text-xs text-slate-400 hover:border-rose-400 hover:text-rose-300 disabled:opacity-50"
-                aria-label={`Remove alert ${r.alert_id}`}
-              >
-                Remove
-              </button>
+              <div className="font-mono text-xs font-medium text-ink">
+                {r.rule_type}{' '}
+                <span className="font-normal text-mute">({r.channel})</span>
+              </div>
+              <p className="break-words leading-snug text-mute">
+                {r.rule_type === 'pass_countdown'
+                  ? `${String(r.config.satellite_name ?? '')} · T-${String(r.config.lead_minutes ?? '')}m · ${String(r.config.fires_at_local ?? '')}`
+                  : r.rule_type === 'kp_threshold'
+                    ? `NOAA Kp ≥ ${String(r.config.kp_threshold ?? '')}`
+                    : `${String(r.config.satellite_name ?? '')} ≥ ${String(r.config.min_elevation_deg ?? '')}° (${String(r.config.location_name ?? '')})`}
+              </p>
             </li>
           ))}
         </ul>
       )}
 
       {/* ntfy topic slug config */}
-      <div className="space-y-1.5 border-t border-slate-800 pt-2.5">
-        <label htmlFor="ntfy-topic" className="block text-xs text-slate-300">
-          ntfy.sh topic slug (server-only; never sent to LLM)
+      <div className="space-y-1.5 border-t border-line pt-3">
+        <label htmlFor="ntfy-topic" className="block text-xs text-body">
+          ntfy.sh topic slug{' '}
+          <span className="text-mute">(server-only; never sent to LLM)</span>
         </label>
         <div className="flex gap-1.5">
           <input
@@ -180,23 +184,23 @@ export function AlertsPanel({
             placeholder="e.g. skywatch-pune-demo"
             autoComplete="off"
             spellCheck={false}
-            className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-sky-400 focus:outline-none"
+            className="field min-h-9 min-w-0 flex-1 px-2.5 font-mono text-xs"
           />
           <button
             type="button"
             disabled={!slugValid || busy}
             onClick={() => void handleSave()}
-            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200 hover:border-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn"
           >
             Save
           </button>
         </div>
         {!slugValid && (
-          <p className="text-xs text-rose-300">
+          <p className="text-xs text-sig-err">
             Use 3–64 letters, digits, &lsquo;_&rsquo; or &lsquo;-&rsquo; (raw URLs rejected).
           </p>
         )}
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-dim">
           Discord webhook (.env only):{' '}
           {settings?.discord_configured ? 'Configured' : 'Not set'}
         </p>
@@ -207,7 +211,7 @@ export function AlertsPanel({
           type="button"
           disabled={busy}
           onClick={() => void handleSimulate()}
-          className="cursor-pointer rounded-lg border border-amber-400/50 bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-200 hover:bg-amber-400/20"
+          className="btn border-sig-warn text-sig-warn hover:bg-sig-warn/10"
         >
           Simulate trigger
         </button>
@@ -215,7 +219,7 @@ export function AlertsPanel({
           type="button"
           disabled={busy || !settings?.ntfy_configured}
           onClick={() => void handleTest('ntfy')}
-          className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200 hover:border-sky-400 disabled:cursor-not-allowed disabled:opacity-45"
+          className="btn"
         >
           Test ntfy push
         </button>
@@ -224,7 +228,7 @@ export function AlertsPanel({
             type="button"
             disabled={busy}
             onClick={() => void handleTest('discord')}
-            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200 hover:border-sky-400 disabled:opacity-45"
+            className="btn"
           >
             Test Discord
           </button>
@@ -234,7 +238,7 @@ export function AlertsPanel({
       {feedback && (
         <p
           role="status"
-          className={`text-xs ${feedback.kind === 'ok' ? 'text-emerald-300' : 'text-rose-300'}`}
+          className={`text-xs ${feedback.kind === 'ok' ? 'text-sig-ok' : 'text-sig-err'}`}
         >
           {feedback.text}
         </p>
@@ -244,19 +248,19 @@ export function AlertsPanel({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-lg border border-amber-400/60 bg-amber-500/15 p-2 text-xs text-amber-100"
+          className="step-in border border-sig-warn bg-sig-warn/15 p-2.5 text-xs text-sig-warn"
         >
           {latestBanner.message}
         </div>
       )}
 
       {deliveries.length > 0 && (
-        <div className="space-y-1 border-t border-slate-800 pt-2">
-          <p className="text-xs font-medium text-slate-400">Recent alert log</p>
-          <ol className="max-h-28 space-y-1 overflow-y-auto font-mono text-xs text-slate-400">
+        <div className="space-y-1.5 border-t border-line pt-3">
+          <p className="lbl">Recent alert log</p>
+          <ol className="max-h-28 space-y-1 overflow-y-auto font-mono text-xs text-mute">
             {deliveries.slice(0, 6).map((d) => (
               <li key={d.dedupe_key} className="break-words leading-snug">
-                <span className={d.simulated ? 'text-amber-300' : 'text-emerald-300'}>
+                <span className={d.simulated ? 'text-sig-warn' : 'text-sig-ok'}>
                   [{d.simulated ? 'SIM' : d.status.toUpperCase()}]
                 </span>{' '}
                 {d.message}

@@ -81,27 +81,27 @@ export function ExportDialog({ open, runId, onClose }: ExportDialogProps) {
       onClose={onClose}
       aria-labelledby="export-dialog-title"
       {...({ closedby: 'any' } as Record<string, string>)}
-      className="m-auto w-[min(860px,94vw)] rounded-2xl border border-slate-700 bg-slate-900 p-0 text-slate-100 shadow-2xl"
+      className="hud-dialog m-auto w-[min(880px,94vw)] border border-beam/60 bg-panel p-0 text-body"
     >
-      <form method="dialog" className="space-y-3 p-4">
+      <form method="dialog" className="space-y-3.5 p-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="export-dialog-title" className="text-base font-semibold">
+          <h2
+            id="export-dialog-title"
+            className="font-display text-lg font-bold uppercase tracking-[0.12em] text-white"
+          >
             Grading Bundle Export
           </h2>
-          <button
-            value="close"
-            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs text-slate-200 hover:border-sky-400"
-          >
+          <button value="close" className="btn">
             Close
           </button>
         </div>
 
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-mute">
           Redacted logs auto-saved to{' '}
-          <code className="font-mono text-slate-200">
+          <code className="font-mono text-ink">
             logs/{runId ?? 'run_<id>'}.jsonl
           </code>{' '}
-          and <code className="font-mono text-slate-200">.md</code>. API keys,
+          and <code className="font-mono text-ink">.md</code>. API keys,
           ntfy topics, and Discord tokens are scrubbed automatically.
         </p>
 
@@ -119,10 +119,8 @@ export function ExportDialog({ open, runId, onClose }: ExportDialogProps) {
                 type="button"
                 aria-pressed={tab === k}
                 onClick={() => setTab(k)}
-                className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs ${
-                  tab === k
-                    ? 'border-sky-400 bg-sky-400/15 text-sky-200'
-                    : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500'
+                className={`btn ${
+                  tab === k ? 'border-beam bg-beam/15 text-beam' : ''
                 }`}
               >
                 {label}
@@ -135,7 +133,7 @@ export function ExportDialog({ open, runId, onClose }: ExportDialogProps) {
               type="button"
               disabled={!content || loading || Boolean(error)}
               onClick={() => void handleCopy()}
-              className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:border-sky-400 disabled:opacity-50"
+              className="btn"
             >
               {copied ? 'Copied' : 'Copy'}
             </button>
@@ -143,7 +141,7 @@ export function ExportDialog({ open, runId, onClose }: ExportDialogProps) {
               type="button"
               disabled={!content || loading || Boolean(error)}
               onClick={handleDownload}
-              className="cursor-pointer rounded-lg border border-sky-400 bg-sky-500 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+              className="btn btn-primary"
             >
               Download
             </button>
@@ -151,7 +149,7 @@ export function ExportDialog({ open, runId, onClose }: ExportDialogProps) {
         </div>
 
         {error ? (
-          <p className="text-xs text-rose-300" role="alert">
+          <p className="text-xs text-sig-err" role="alert">
             {error}
           </p>
         ) : (
@@ -159,7 +157,7 @@ export function ExportDialog({ open, runId, onClose }: ExportDialogProps) {
             role="region"
             aria-label="Exported grading bundle preview"
             tabIndex={0}
-            className="max-h-[420px] overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-200"
+            className="max-h-[420px] overflow-auto border border-line bg-void p-3 font-mono text-xs leading-relaxed text-body"
           >
             <code>{loading ? 'Loading export…' : content || '(Empty)'}</code>
           </pre>

@@ -1,16 +1,210 @@
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap");
 @import "tailwindcss";
+
+/* SkyWatch "deep-space HUD" tokens. `static` keeps every variable in the build
+   so the component classes below can use them with var(). */
+@theme static {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Chakra Petch", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* surfaces */
+  --color-void: #04070c;
+  --color-deck: #060a11;
+  --color-panel: #080d15;
+  --color-line: #1a2836;
+  --color-edge: #2a3b4d;
+
+  /* text */
+  --color-ink: #e8f1f8;
+  --color-body: #cfdbe6;
+  --color-mute: #93a4b5;
+  --color-dim: #8496a9;
+
+  /* accent + status signals */
+  --color-beam: #5ad7ff;
+  --color-sig-ok: #57e389;
+  --color-sig-err: #ff6a55;
+  --color-sig-fix: #5ad7ff;
+  --color-sig-warn: #ffb547;
+  --color-sig-final: #c59bff;
+}
 
 :root {
   color-scheme: dark;
 }
 
 body {
-  background-color: #060a14;
-  color: #e2e8f0;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  margin: 0;
+  background-color: var(--color-void);
+  color: var(--color-body);
+  font-family: var(--font-sans);
 }
 
-/* Native <details> accordion styling following Modern Web Guidance */
+@layer components {
+  /* Faint engineering grid behind the whole console */
+  .hud-grid {
+    background-image:
+      linear-gradient(rgba(90, 215, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(90, 215, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* Panel frame with two corner ticks */
+  .hud {
+    position: relative;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-panel);
+  }
+  .hud::before,
+  .hud::after {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--color-beam);
+    pointer-events: none;
+  }
+  .hud::before {
+    top: -1px;
+    left: -1px;
+    border-right: 0;
+    border-bottom: 0;
+  }
+  .hud::after {
+    right: -1px;
+    bottom: -1px;
+    border-left: 0;
+    border-top: 0;
+  }
+
+  .hud-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+
+  .lbl {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-dim);
+  }
+
+  .btn,
+  .select {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--color-edge);
+    background-color: #0c141f;
+    color: var(--color-body);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:hover:not(:disabled),
+  .select:hover:not(:disabled) {
+    border-color: var(--color-beam);
+    color: #ffffff;
+  }
+  .btn:disabled,
+  .select:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .btn:focus-visible,
+  .select:focus-visible,
+  .field:focus-visible {
+    outline: 2px solid var(--color-beam);
+    outline-offset: 2px;
+  }
+
+  .btn-primary {
+    border-color: var(--color-beam);
+    background-color: var(--color-beam);
+    color: #04121a;
+    font-weight: 700;
+  }
+  .btn-primary:hover:not(:disabled) {
+    border-color: #a5e9ff;
+    background-color: #a5e9ff;
+    color: #04121a;
+  }
+
+  .field {
+    border: 1px solid var(--color-edge);
+    background-color: var(--color-void);
+    color: var(--color-ink);
+  }
+  .field::placeholder {
+    color: var(--color-dim);
+  }
+  .field:focus {
+    border-color: var(--color-beam);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 1px solid;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .chip-solid-warn {
+    border-color: var(--color-sig-warn);
+    background-color: var(--color-sig-warn);
+    color: #1a1002;
+  }
+  .chip-solid-ok {
+    border-color: var(--color-sig-ok);
+    background-color: var(--color-sig-ok);
+    color: #03170b;
+  }
+
+  /* Slow scan line over the globe viewport */
+  .scan::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(90, 215, 255, 0.55), transparent);
+    pointer-events: none;
+    animation: scanSweep 6s linear infinite;
+  }
+
+  .hud-dialog {
+    box-shadow:
+      0 0 0 1px rgba(90, 215, 255, 0.15),
+      0 24px 80px rgba(0, 0, 0, 0.7);
+  }
+}
+
+/* Native <details> accordion */
 details.trace-details > summary {
   list-style: none;
   cursor: pointer;
@@ -37,34 +231,86 @@ details.trace-details[open] > summary::before {
   rotate: 45deg;
 }
 
+/* Motion. Every element has its finished look without these. */
+.step-in {
+  animation: stepIn 0.45s ease-out both;
+}
+
+.blink {
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+/* Pulse highlight when an evidence pill or pass card links to a trace step */
+.step-pulse {
+  animation: stepPulse 1.4s ease-out 1;
+}
+
+dialog[open].hud-dialog {
+  animation: stepIn 0.25s ease-out both;
+}
+
+@keyframes stepIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes scanSweep {
+  from {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(300px);
+    opacity: 0;
+  }
+}
+
+@keyframes stepPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(90, 215, 255, 0.75);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(90, 215, 255, 0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   details.trace-details > summary::before {
     transition: rotate 0.18s ease;
   }
 }
 
-/* Pulse highlight when evidence pill or pass card links to a trace step */
-.step-pulse {
-  animation: stepPulse 1.4s ease-out 1;
-}
-
-@keyframes stepPulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.75);
-  }
-  100% {
-    box-shadow: 0 0 0 12px rgba(56, 189, 248, 0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .step-in,
+  .blink,
+  .scan::after,
+  dialog[open].hud-dialog {
+    animation: none;
+  }
+  .scan::after {
+    display: none;
+  }
   .step-pulse {
     animation: none;
-    outline: 2px solid #38bdf8;
+    outline: 2px solid var(--color-beam);
   }
 }
 
 dialog::backdrop {
-  background: rgba(2, 6, 23, 0.72);
-  backdrop-filter: blur(2px);
+  background: rgba(2, 5, 10, 0.78);
+  backdrop-filter: blur(3px);
 }

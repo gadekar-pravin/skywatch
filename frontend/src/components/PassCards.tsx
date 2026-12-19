@@ -21,10 +21,10 @@ export function PassCards({
   if (!passes || passes.passes.length === 0) {
     return (
       <section aria-labelledby="h-passes" className="space-y-2">
-        <h2 id="h-passes" className="text-sm font-semibold text-slate-200">
+        <h2 id="h-passes" className="hud-title">
           Ranked Passes
         </h2>
-        <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 p-4 text-xs text-slate-400">
+        <div className="border border-dashed border-edge bg-panel/60 p-4 text-xs text-mute">
           Run a mission or select a preset to propagate upcoming satellite passes.
         </div>
       </section>
@@ -50,30 +50,28 @@ export function PassCards({
   return (
     <section aria-labelledby="h-passes" className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="h-passes" className="text-sm font-semibold text-slate-200">
+        <h2 id="h-passes" className="hud-title">
           Predicted &amp; Ranked Passes ({passes.passes.length})
         </h2>
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          {score && (
-            <span>
-              {score.mode === 'radio' ? 'Radio mode' : 'Optical mode'} ·{' '}
-              {score.qualifying}/{score.analysed} qualified
-            </span>
-          )}
-          {ordered.length > 6 && (
-            <button
-              type="button"
-              aria-expanded={showAll}
-              onClick={() => setShowAll((prev) => !prev)}
-              className="cursor-pointer rounded border border-slate-700 px-1.5 py-0.5 text-xs text-slate-300 hover:border-sky-400 hover:text-sky-200"
-            >
-              {showAll ? 'Show top 6' : `Show all (${ordered.length})`}
-            </button>
-          )}
-        </div>
+        {ordered.length > 6 && (
+          <button
+            type="button"
+            aria-expanded={showAll}
+            onClick={() => setShowAll((prev) => !prev)}
+            className="btn min-h-7 px-2"
+          >
+            {showAll ? 'Show top 6' : `Show all (${ordered.length})`}
+          </button>
+        )}
       </div>
+      {score && (
+        <p className="lbl">
+          {score.mode === 'radio' ? 'Radio mode' : 'Optical mode'} ·{' '}
+          {score.qualifying}/{score.analysed} qualified
+        </p>
+      )}
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {visiblePasses.map((p) => {
           const st = statuses[p.pass_id];
           const wx = wxByPass.get(p.pass_id);
@@ -87,51 +85,58 @@ export function PassCards({
               type="button"
               aria-pressed={isSelected}
               onClick={() => onSelectPass(p.pass_id)}
-              className={`cursor-pointer rounded-xl border p-2.5 text-left transition ${
+              className={`flex cursor-pointer flex-col gap-1 border p-2.5 text-left transition-colors ${
                 isSelected
-                  ? 'border-sky-400 bg-sky-950/30 ring-1 ring-sky-400/60'
-                  : 'border-slate-800 bg-slate-900/70 hover:border-slate-600'
+                  ? 'border-beam bg-beam/10'
+                  : 'border-line bg-panel hover:border-edge'
               } ${isRejected ? 'opacity-70' : ''}`}
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="font-mono text-xs font-semibold text-slate-100">
+              <div className="flex items-center justify-between gap-1.5">
+                <span
+                  className={`font-mono text-sm font-bold ${
+                    isSelected ? 'text-beam' : 'text-white'
+                  }`}
+                >
                   {p.pass_id}
                 </span>
                 {isBest ? (
-                  <span className="rounded-full border border-emerald-400/50 bg-emerald-400/10 px-2 py-0.5 text-xs font-medium text-emerald-300">
+                  <span className="chip chip-solid-ok px-1.5 py-px text-[10px]">
                     BEST · {st.score}
                   </span>
                 ) : st?.qualified ? (
-                  <span className="rounded-full border border-sky-400/40 bg-sky-400/10 px-2 py-0.5 text-xs text-sky-300">
+                  <span className="chip border-beam px-1.5 py-px text-[10px] text-beam">
                     #{st.rank} · {st.score}
                   </span>
                 ) : isRejected ? (
-                  <span className="rounded-full border border-rose-400/40 bg-rose-400/10 px-2 py-0.5 text-xs text-rose-300">
+                  <span className="chip border-sig-err px-1.5 py-px text-[10px] text-sig-err">
                     FILTERED
                   </span>
                 ) : (
-                  <span className="rounded-full border border-slate-700 px-2 py-0.5 text-xs text-slate-400">
+                  <span className="chip border-edge px-1.5 py-px text-[10px] text-mute">
                     UNSCORED
                   </span>
                 )}
               </div>
 
-              <div className="mt-1 truncate text-xs text-slate-300">
+              <div className="truncate font-mono text-xs text-body">
                 {p.culmination_local}
               </div>
-              <div className="mt-0.5 font-mono text-xs text-slate-400">
-                {p.max_elevation_deg}° max · {p.duration_text}
-                {wx && wx.cloud_cover_pct !== null
-                  ? ` · ${wx.cloud_cover_pct.toFixed(0)}% cloud`
-                  : ''}
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11.5px] text-mute">
+                <span className="whitespace-nowrap">
+                  <span className="text-white">{p.max_elevation_deg}°</span> max
+                </span>
+                <span className="whitespace-nowrap">{p.duration_text}</span>
+                {wx && wx.cloud_cover_pct !== null && (
+                  <span className="whitespace-nowrap">
+                    {wx.cloud_cover_pct.toFixed(0)}% cloud
+                  </span>
+                )}
               </div>
               {st?.reason && score?.mode !== 'radio' && (
-                <div className="mt-1 line-clamp-1 text-xs text-slate-400">
-                  {st.reason}
-                </div>
+                <div className="line-clamp-1 text-xs text-mute">{st.reason}</div>
               )}
               {(p.clipped_start || p.clipped_end) && (
-                <span className="mt-1 inline-block rounded border border-amber-400/40 bg-amber-400/10 px-1.5 text-xs text-amber-300">
+                <span className="chip self-start border-sig-warn px-1.5 py-px text-[10px] text-sig-warn">
                   CLIPPED
                 </span>
               )}

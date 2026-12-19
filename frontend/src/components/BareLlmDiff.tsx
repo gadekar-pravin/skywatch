@@ -37,46 +37,49 @@ export function BareLlmDiff({
 
   return (
     <section
-      className="rounded-xl border border-amber-500/40 bg-slate-900/80 p-3"
+      className="hud step-in border-sig-warn/50 p-3.5"
       aria-labelledby="h-bare"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 id="h-bare" className="text-sm font-semibold text-amber-200">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="h-bare" className="hud-title text-sig-warn">
           Bare LLM vs. SkyWatch (Tool-Grounded)
         </h3>
-        <span className="font-mono text-xs text-slate-400">
+        <span className="font-mono text-xs text-mute">
           {model || 'gemini-3.8-flash'}
         </span>
       </div>
 
-      <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
         {/* Bare LLM raw answer */}
-        <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
-          <div className="flex items-center justify-between gap-1 text-xs">
-            <span className="font-semibold text-amber-300">
+        <div className="border border-dashed border-sig-warn/50 bg-void p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="chip border-sig-warn text-sig-warn">
               Bare LLM (No Tools)
             </span>
             {bareResult && (
-              <span className="font-mono text-slate-500">
+              <span className="font-mono text-xs text-mute">
                 {bareResult.latency_ms} ms
               </span>
             )}
           </div>
-          <div className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-slate-300">
+          <div className="mt-2.5 max-h-64 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed text-body">
             {bareResult ? (
               bareResult.status === 'ok' ? (
                 bareResult.text
               ) : (
-                <span className="text-rose-300">
+                <span className="text-sig-err">
                   Bare call error: {bareResult.error ?? 'unavailable'}
                 </span>
               )
             ) : status === 'running' ? (
-              <span className="text-slate-400">
-                Running parallel no-tools comparison…
+              <span className="text-mute">
+                Running parallel no-tools comparison
+                <span className="blink" aria-hidden="true">
+                  ▍
+                </span>
               </span>
             ) : (
-              <span className="text-slate-500">
+              <span className="text-dim">
                 Enable &ldquo;Compare bare LLM&rdquo; before starting a run.
               </span>
             )}
@@ -84,60 +87,58 @@ export function BareLlmDiff({
         </div>
 
         {/* SkyWatch structured grounded summary */}
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-2.5">
-          <div className="text-xs font-semibold text-emerald-300">
-            SkyWatch (Verified Tools)
-          </div>
+        <div className="border border-sig-ok/50 bg-sig-ok/5 p-3">
+          <span className="chip chip-solid-ok">SkyWatch (Verified Tools)</span>
           {topPass ? (
-            <dl className="mt-1.5 space-y-1 text-xs">
-              <div className="flex justify-between gap-2">
-                <dt className="text-slate-400">Top pass</dt>
-                <dd className="font-mono text-slate-100">
+            <dl className="mt-2.5 space-y-1.5 text-xs">
+              <div className="flex justify-between gap-3">
+                <dt className="text-mute">Top pass</dt>
+                <dd className="text-right font-mono text-ink">
                   {topPass.pass_id} · {topPass.culmination_local}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-slate-400">Max elevation</dt>
-                <dd className="font-mono text-slate-100">
+              <div className="flex justify-between gap-3">
+                <dt className="text-mute">Max elevation</dt>
+                <dd className="text-right font-mono text-ink">
                   {topPass.max_elevation_deg}° ({topPass.duration_text})
                 </dd>
               </div>
               {topRanked?.cloud_cover_pct !== undefined && (
-                <div className="flex justify-between gap-2">
-                  <dt className="text-slate-400">Cloud cover</dt>
-                  <dd className="font-mono text-slate-100">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-mute">Cloud cover</dt>
+                  <dd className="text-right font-mono text-ink">
                     {topRanked.cloud_cover_pct.toFixed(0)}% (Open-Meteo)
                   </dd>
                 </div>
               )}
               {topPass.doppler && (
-                <div className="flex justify-between gap-2">
-                  <dt className="text-slate-400">Doppler shift</dt>
-                  <dd className="font-mono text-slate-100">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-mute">Doppler shift</dt>
+                  <dd className="text-right font-mono text-ink">
                     {(topPass.doppler.aos_hz / 1000).toFixed(2)} →{' '}
                     {(topPass.doppler.los_hz / 1000).toFixed(2)} kHz
                   </dd>
                 </div>
               )}
               {tle && (
-                <div className="flex justify-between gap-2">
-                  <dt className="text-slate-400">TLE epoch</dt>
-                  <dd className="font-mono text-slate-300">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-mute">TLE epoch</dt>
+                  <dd className="text-right font-mono text-body">
                     {tle.epoch_utc.slice(0, 16)}Z ({tle.source})
                   </dd>
                 </div>
               )}
               {weather?.kp && (
-                <div className="flex justify-between gap-2">
-                  <dt className="text-slate-400">NOAA Kp</dt>
-                  <dd className="font-mono text-slate-300">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-mute">NOAA Kp</dt>
+                  <dd className="text-right font-mono text-body">
                     {weather.kp.latest} ({weather.kp.label})
                   </dd>
                 </div>
               )}
             </dl>
           ) : (
-            <p className="mt-1.5 text-xs text-slate-400">
+            <p className="mt-2.5 text-xs text-mute">
               Awaiting SGP4 &amp; weather tool results…
             </p>
           )}

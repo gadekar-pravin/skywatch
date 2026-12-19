@@ -68,7 +68,7 @@ export function GlobePanel({
       lat: location.latitude,
       lng: location.longitude,
       size: 0.55,
-      color: '#34d399',
+      color: '#57e389',
       altitude: 0.01,
       label: `Observer: ${location.name}, ${location.country_code}`,
     };
@@ -87,8 +87,8 @@ export function GlobePanel({
       globe = new Globe(el)
         .globeImageUrl('/textures/earth-night.jpg')
         .backgroundColor('rgba(0,0,0,0)')
-        .atmosphereColor('#38bdf8')
-        .atmosphereAltitude(0.16)
+        .atmosphereColor('#5ad7ff')
+        .atmosphereAltitude(0.2)
         .showGraticules(true)
         .pointsTransitionDuration(0)
         .pointLat((d: object) => (d as GlobePoint).lat)
@@ -107,7 +107,7 @@ export function GlobePanel({
         .pathDashLength((d: object) => (d as GlobePath).dashLength)
         .pathDashGap((d: object) => (d as GlobePath).dashGap)
         .ringsData([])
-        .ringColor(() => () => 'rgba(52, 211, 153, 0.55)')
+        .ringColor(() => () => 'rgba(87, 227, 137, 0.6)')
         .ringMaxRadius(15)
         .ringPropagationSpeed(reducedMotion ? 0 : 2.5)
         .ringRepeatPeriod(2200);
@@ -182,7 +182,7 @@ export function GlobePanel({
       for (const seg of splitAtAntimeridian(passes.context_orbit_track, 0.012)) {
         paths.push({
           coords: seg,
-          color: 'rgba(148, 163, 184, 0.45)',
+          color: 'rgba(132, 150, 169, 0.5)',
           stroke: 1.2,
           dashLength: 0.4,
           dashGap: 0.2,
@@ -193,7 +193,7 @@ export function GlobePanel({
       for (const seg of splitAtAntimeridian(selectedPass.ground_track, 0.03)) {
         paths.push({
           coords: seg,
-          color: '#38bdf8',
+          color: '#5ad7ff',
           stroke: 3.0,
           dashLength: 1,
           dashGap: 0,
@@ -219,7 +219,7 @@ export function GlobePanel({
           lat: livePosition.latitude,
           lng: livePosition.longitude,
           size: 0.72,
-          color: '#fbbf24',
+          color: '#ffb547',
           altitude: 0.065,
           label,
         };
@@ -252,21 +252,21 @@ export function GlobePanel({
 
   return (
     <section
-      className="rounded-xl border border-slate-800 bg-slate-900/70 p-3"
+      className="hud p-3.5"
       aria-labelledby="h-globe"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="h-globe" className="text-sm font-semibold text-slate-100">
+          <h2 id="h-globe" className="hud-title">
             Orbital Globe
           </h2>
           {mode === 'replay' ? (
-            <span className="rounded-full border border-amber-400/50 bg-amber-400/10 px-2 py-0.5 text-xs text-amber-300">
+            <span className="chip chip-solid-warn">
               REPLAY · Live ticker paused
             </span>
           ) : livePosition ? (
-            <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 font-mono text-xs text-amber-200">
-              LIVE {livePosition.name}: {livePosition.latitude.toFixed(1)}°,{' '}
+            <span className="chip border-beam text-beam normal-case tracking-normal">
+              LIVE <span className="blink" aria-hidden="true">●</span> {livePosition.name}: {livePosition.latitude.toFixed(1)}°,{' '}
               {livePosition.longitude.toFixed(1)}° · {livePosition.altitude_km}{' '}
               km
             </span>
@@ -275,7 +275,7 @@ export function GlobePanel({
         <button
           type="button"
           onClick={handleCenterObserver}
-          className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:border-sky-400"
+          className="btn min-h-[30px]"
         >
           {location ? `Center on ${location.name}` : 'Center globe'}
         </button>
@@ -284,10 +284,10 @@ export function GlobePanel({
       {webglError ? (
         <div
           role="alert"
-          className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 text-xs text-amber-200"
+          className="border border-sig-warn/60 bg-sig-warn/10 p-4 text-xs text-sig-warn"
         >
           <p className="font-semibold">3D WebGL Globe unavailable</p>
-          <p className="mt-1 text-amber-200/80">
+          <p className="mt-1 text-body">
             {webglError} The Polar Sky-Dome, Cloud/Doppler charts, Pass Cards,
             and Reasoning Trace below remain fully operable.
           </p>
@@ -296,28 +296,28 @@ export function GlobePanel({
         <div
           ref={containerRef}
           role="img"
-          className="min-h-[300px] w-full overflow-hidden rounded-lg bg-slate-950/80"
+          className="scan relative min-h-[300px] w-full overflow-hidden border border-line bg-void"
           aria-label="Interactive 3D orbital globe showing observer location, live satellite position, and selected pass trajectory"
         />
       )}
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-mute">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-400" />
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-sig-warn" />
             Live position (1 Hz)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-1 w-4 rounded bg-sky-400" />
+            <span className="inline-block h-1 w-4 bg-beam" />
             Selected future pass
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-sig-ok" />
             Observer footprint
           </span>
         </div>
         {selectedPass && (
-          <span className="font-mono text-sky-300">
+          <span className="font-mono font-medium text-beam">
             Selected: {selectedPass.pass_id} · {selectedPass.culmination_local}
           </span>
         )}

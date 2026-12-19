@@ -61,15 +61,15 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
 
   return (
     <section
-      className="rounded-xl border border-slate-800 bg-slate-900/70 p-3"
+      className="hud p-3.5"
       aria-labelledby="h-skydome"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 id="h-skydome" className="text-sm font-semibold text-slate-100">
+        <h2 id="h-skydome" className="hud-title">
           Sky Dome (Looking Up)
         </h2>
         {selectedPass && (
-          <span className="font-mono text-xs text-sky-300">
+          <span className="font-mono text-xs font-medium text-beam">
             {selectedPass.pass_id} · max {selectedPass.max_elevation_deg}°
           </span>
         )}
@@ -86,7 +86,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
               ? `Polar sky plot for ${selectedPass.pass_id}, rising at azimuth ${selectedPass.aos_azimuth_deg} degrees, peaking at ${selectedPass.max_elevation_deg} degrees, setting at ${selectedPass.los_azimuth_deg} degrees.`
               : 'Polar sky plot awaiting satellite pass prediction.'
           }
-          className="max-w-full"
+          className="max-w-full font-mono"
         >
           {rings.map((el) => {
             const r = R * (1 - el / 90);
@@ -97,7 +97,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
                   cy={cy}
                   r={r}
                   fill="none"
-                  stroke="#334155"
+                  stroke={el === 0 ? '#3a7f9a' : '#2a3b4d'}
                   strokeWidth={el === 0 ? 1.5 : 1}
                 />
                 {el > 0 && (
@@ -105,7 +105,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
                     x={cx + 4}
                     y={cy - r - 3}
                     fontSize="12"
-                    fill="#94a3b8"
+                    fill="#93a4b5"
                   >
                     {el}°
                   </text>
@@ -119,7 +119,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
             y1={cy - R}
             x2={cx}
             y2={cy + R}
-            stroke="#1e293b"
+            stroke="#1a2836"
             strokeWidth="1"
           />
           <line
@@ -127,11 +127,11 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
             y1={cy}
             x2={cx + R}
             y2={cy}
-            stroke="#1e293b"
+            stroke="#1a2836"
             strokeWidth="1"
           />
 
-          <text x={cx} y={14} textAnchor="middle" fontSize="12" fill="#e2e8f0">
+          <text x={cx} y={14} textAnchor="middle" fontSize="12" fill="#e8f1f8">
             N
           </text>
           <text
@@ -139,11 +139,11 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
             y={size - 4}
             textAnchor="middle"
             fontSize="12"
-            fill="#e2e8f0"
+            fill="#e8f1f8"
           >
             S
           </text>
-          <text x={8} y={cy + 4} fontSize="12" fill="#e2e8f0">
+          <text x={8} y={cy + 4} fontSize="12" fill="#e8f1f8">
             E
           </text>
           <text
@@ -151,7 +151,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
             y={cy + 4}
             textAnchor="end"
             fontSize="12"
-            fill="#e2e8f0"
+            fill="#e8f1f8"
           >
             W
           </text>
@@ -170,7 +170,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
                     key={i}
                     points={ptsStr}
                     fill="none"
-                    stroke={seg.sunlit ? '#38bdf8' : '#94a3b8'}
+                    stroke={seg.sunlit ? '#5ad7ff' : '#93a4b5'}
                     strokeWidth={seg.sunlit ? 3.5 : 2.5}
                     strokeLinecap="round"
                     strokeDasharray={seg.sunlit ? undefined : '5 4'}
@@ -182,8 +182,8 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
                 const p = polarXY(aosPt.azimuth_deg, aosPt.elevation_deg, cx, cy, R);
                 return (
                   <g>
-                    <circle cx={p.x} cy={p.y} r={4.5} fill="#34d399" />
-                    <text x={p.x + 7} y={p.y + 4} fontSize="12" fill="#34d399">
+                    <circle cx={p.x} cy={p.y} r={4.5} fill="#57e389" />
+                    <text x={p.x + 7} y={p.y + 4} fontSize="12" fill="#57e389">
                       AOS
                     </text>
                   </g>
@@ -198,13 +198,13 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
                     width={10}
                     height={10}
                     transform={`rotate(45 ${culmXY.x} ${culmXY.y})`}
-                    fill="#c084fc"
+                    fill="#c59bff"
                   />
                   <text
                     x={culmXY.x + 8}
                     y={culmXY.y - 6}
                     fontSize="12"
-                    fill="#e9d5ff"
+                    fill="#e2d0ff"
                   >
                     {selectedPass.max_elevation_deg}°
                   </text>
@@ -216,7 +216,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
                 return (
                   <g>
                     <circle cx={p.x} cy={p.y} r={4.5} fill="#f8fafc" />
-                    <text x={p.x + 7} y={p.y - 4} fontSize="12" fill="#e2e8f0">
+                    <text x={p.x + 7} y={p.y - 4} fontSize="12" fill="#e8f1f8">
                       LOS
                     </text>
                   </g>
@@ -229,7 +229,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
               y={cy + 4}
               textAnchor="middle"
               fontSize="12"
-              fill="#64748b"
+              fill="#8496a9"
             >
               Awaiting predict_satellite_passes
             </text>
@@ -237,10 +237,10 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
         </svg>
       </div>
 
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">
         <li className="inline-flex items-center gap-1.5">
           <svg width="20" height="8" aria-hidden="true">
-            <line x1="0" y1="4" x2="20" y2="4" stroke="#38bdf8" strokeWidth="3" />
+            <line x1="0" y1="4" x2="20" y2="4" stroke="#5ad7ff" strokeWidth="3" />
           </svg>
           SUNLIT (solid)
         </li>
@@ -251,7 +251,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
               y1="4"
               x2="20"
               y2="4"
-              stroke="#94a3b8"
+              stroke="#93a4b5"
               strokeWidth="2.5"
               strokeDasharray="4 3"
             />
