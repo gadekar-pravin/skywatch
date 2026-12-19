@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -170,7 +170,7 @@ async def get_sky_weather_and_space_weather(
     hourly_series: list[dict[str, Any]] = []
     for idx, t_str in enumerate(times):
         # Open-Meteo returns naive UTC strings like "2026-12-19T00:00" when timezone=UTC
-        dt_utc = datetime.fromisoformat(str(t_str)).replace(tzinfo=timezone.utc)
+        dt_utc = datetime.fromisoformat(str(t_str)).replace(tzinfo=UTC)
         hour_key = dt_utc.strftime("%Y-%m-%dT%H:00Z")
         c_val = clouds[idx] if idx < len(clouds) else None
         v_val = visibilities[idx] if idx < len(visibilities) else None

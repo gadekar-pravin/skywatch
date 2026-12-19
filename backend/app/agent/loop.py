@@ -4,9 +4,10 @@ import asyncio
 import json
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Callable, Protocol
+from datetime import UTC, datetime
+from typing import Any, Protocol
 
 import httpx
 from google import genai
@@ -265,7 +266,7 @@ class AgentRunner:
             if self.active_run_id is not None:
                 raise RuntimeError(f"Another run ({self.active_run_id}) is already in progress.")
 
-            ts_slug = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+            ts_slug = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
             run_id = f"run_{ts_slug}_{uuid.uuid4().hex[:6]}"
             chosen_model = (model or self.settings.gemini_model).strip()
             safe_prompt = self.redactor.redact_text(prompt)
@@ -306,7 +307,7 @@ class AgentRunner:
         now_utc: datetime | None = None,
         max_iterations: int = MAX_ITERATIONS,
     ) -> RunResult:
-        run_id = await self.start_run(
+        await self.start_run(
             prompt=prompt,
             compare_bare_llm=compare_bare_llm,
             model=model,
@@ -365,7 +366,7 @@ class AgentRunner:
         max_iterations: int,
     ) -> RunResult:
         t_run_start = time.perf_counter()
-        frozen_now = now_utc or datetime.now(timezone.utc)
+        frozen_now = now_utc or datetime.now(UTC)
         utc_now_iso_str = frozen_now.strftime("%Y-%m-%dT%H:%M:%SZ")
         system_prompt = build_system_prompt(self.registry, utc_now_iso_str)
 

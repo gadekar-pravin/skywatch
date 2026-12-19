@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Callable
+from datetime import UTC, datetime
+from typing import Any
 
 import httpx
 
@@ -53,16 +54,16 @@ class RunContext:
     db: Database
     http: httpx.AsyncClient
     settings: Settings
-    now_utc: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    now_utc: datetime = field(default_factory=lambda: datetime.now(UTC))
     wall_clock: Callable[[], datetime] = field(
-        default_factory=lambda: (lambda: datetime.now(timezone.utc))
+        default_factory=lambda: (lambda: datetime.now(UTC))
     )
     artifacts: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)
     _counters: dict[str, int] = field(default_factory=dict)
 
     def current_time_utc(self) -> datetime:
         dt = self.wall_clock()
-        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+        return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
 
     def next_artifact_id(self, prefix: str) -> str:
         n = self._counters.get(prefix, 0) + 1

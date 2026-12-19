@@ -4,19 +4,20 @@ import asyncio
 import json
 import logging
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any, Callable
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import httpx
-
-logger = logging.getLogger(__name__)
+from skyfield.api import wgs84
 
 from app.config import Settings
 from app.db import Database, utc_now_iso
 from app.orbital.engine import build_satellite, get_live_position, get_timescale
 from app.security import SecretRedactor, build_ntfy_url, validate_discord_webhook
 from app.tools.weather import fetch_latest_kp
-from skyfield.api import wgs84
+
+logger = logging.getLogger(__name__)
 
 
 class BackgroundWatcher:
@@ -206,8 +207,8 @@ class BackgroundWatcher:
             obs, t0, t1, altitude_degrees=float(cfg["min_elevation_deg"])
         )
         return [
-            sf_t.utc_datetime().replace(tzinfo=timezone.utc)
-            for sf_t, ev in zip(t_events, events)
+            sf_t.utc_datetime().replace(tzinfo=UTC)
+            for sf_t, ev in zip(t_events, events, strict=True)
             if int(ev) == 0
         ]
 
@@ -218,7 +219,7 @@ class BackgroundWatcher:
         kp_override: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
         """Evaluate all active alert rules once. Returns list of triggered alert payloads."""
-        now = now_utc or datetime.now(timezone.utc)
+        now = now_utc or datetime.now(UTC)
         now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
         await self.db.expire_old_alert_rules(now_iso)
 

@@ -18,7 +18,6 @@ from google.genai import types
 
 from app.config import load_settings
 
-
 SYSTEM_PROMPT = """You are SkyWatch Mission Control. Respond ONLY with a single JSON object.
 Valid shapes:
 1) Tool call: {"thought": "...", "tool_name": "predict_satellite_passes", "tool_arguments": {"location_id": "geo_1", "tle_artifact_id": "tle_1", "hours_ahead": 72, "min_elevation_deg": 15, "downlink_mhz": 145.8}}

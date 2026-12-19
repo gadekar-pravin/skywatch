@@ -2,14 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
 import respx
 
-from app.agent.loop import AgentRunner, RunEventBus
+from app.agent.loop import AgentRunner
 from app.agent.parser import EnvelopeError, parse_react_envelope
 from app.config import Settings
 from app.db import Database
@@ -21,7 +20,7 @@ from app.tools.registry import ToolRegistry
 
 ISS_L1 = "1 25544U 98067A   26352.80371411  .00003464  00000+0  68857-4 0  9997"
 ISS_L2 = "2 25544  51.6317 106.3619 0006934 142.9268 217.2201 15.49917851600376"
-T0 = datetime(2026, 12, 19, 10, 0, 0, tzinfo=timezone.utc)
+T0 = datetime(2026, 12, 19, 10, 0, 0, tzinfo=UTC)
 
 
 class ScriptedLLM:

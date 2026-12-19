@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -8,14 +8,19 @@ import respx
 
 from app.config import Settings
 from app.db import Database
-from app.security import SecretRedactor, build_ntfy_url, validate_discord_webhook, validate_ntfy_topic
+from app.security import (
+    SecretRedactor,
+    build_ntfy_url,
+    validate_discord_webhook,
+    validate_ntfy_topic,
+)
 from app.tools.common import RunContext
 from app.tools.registry import ToolRegistry
 from app.tools.weather import parse_noaa_kp_payload
 
 ISS_L1 = "1 25544U 98067A   26352.80371411  .00003464  00000+0  68857-4 0  9997"
 ISS_L2 = "2 25544  51.6317 106.3619 0006934 142.9268 217.2201 15.49917851600376"
-T0 = datetime(2026, 12, 19, 10, 0, 0, tzinfo=timezone.utc)
+T0 = datetime(2026, 12, 19, 10, 0, 0, tzinfo=UTC)
 
 
 @pytest.fixture

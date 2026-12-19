@@ -14,7 +14,11 @@ from app.agent.loop import AgentRunner, LLMBackend
 from app.agent.prompts import get_presets
 from app.config import Settings, load_settings
 from app.db import Database, utc_now_iso
-from app.export.bundle import build_readme_tool_matrix, render_run_jsonl, render_run_markdown
+from app.export.bundle import (
+    build_readme_tool_matrix,
+    render_run_jsonl,
+    render_run_markdown,
+)
 from app.monitor.watcher import BackgroundWatcher
 from app.security import SecretRedactor, validate_discord_webhook, validate_ntfy_topic
 from app.tools.registry import ToolRegistry
@@ -208,7 +212,7 @@ def create_app(
                         break
                     try:
                         ev = await asyncio.wait_for(live_q.get(), timeout=15.0)
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         yield ": keep-alive\n\n"
                         continue
                     if ev is None:
@@ -376,7 +380,7 @@ def create_app(
                         break
                     try:
                         msg = await asyncio.wait_for(q.get(), timeout=15.0)
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         yield ": keep-alive\n\n"
                         continue
                     yield _format_sse(None, msg["type"], msg)

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 R_EARTH_KM = 6378.137
 
@@ -9,9 +9,9 @@ R_EARTH_KM = 6378.137
 def datetime_to_jd(dt: datetime) -> float:
     """Convert a timezone-aware UTC datetime to Julian Date."""
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     else:
-        dt = dt.astimezone(timezone.utc)
+        dt = dt.astimezone(UTC)
 
     year = dt.year
     month = dt.month

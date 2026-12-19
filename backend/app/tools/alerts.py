@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from typing import Any, Literal
 import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -50,7 +50,7 @@ class CreateAlertArgs(BaseModel):
     )
 
     @model_validator(mode="after")
-    def validate_by_rule_type(self) -> "CreateAlertArgs":
+    def validate_by_rule_type(self) -> CreateAlertArgs:
         if self.rule_type == "pass_countdown":
             missing = [
                 f
@@ -138,7 +138,7 @@ def _fmt_local(dt_utc: datetime, tz_name: str) -> str:
     try:
         tz = ZoneInfo(tz_name)
     except ZoneInfoNotFoundError:
-        tz = timezone.utc
+        tz = UTC
     return dt_utc.astimezone(tz).strftime("%Y-%m-%d %H:%M:%S %Z")
 
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -30,7 +30,7 @@ class ResolveTleArgs(BaseModel):
     )
 
     @model_validator(mode="after")
-    def exactly_one(self) -> "ResolveTleArgs":
+    def exactly_one(self) -> ResolveTleArgs:
         has_q = self.satellite_query is not None and bool(self.satellite_query.strip())
         has_id = self.norad_id is not None
         if has_q == has_id:
@@ -78,7 +78,7 @@ def _tle_epoch_from_line1(line1: str) -> datetime:
     day_of_year = float(epoch_field[2:])
     from datetime import timedelta
 
-    return datetime(year, 1, 1, tzinfo=timezone.utc) + timedelta(days=day_of_year - 1.0)
+    return datetime(year, 1, 1, tzinfo=UTC) + timedelta(days=day_of_year - 1.0)
 
 
 async def _fetch_tle_by_norad(

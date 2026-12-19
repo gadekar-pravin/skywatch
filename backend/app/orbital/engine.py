@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -24,8 +24,8 @@ def build_satellite(name: str, line1: str, line2: str) -> EarthSatellite:
 
 def _to_utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
 
 
 def _sf_time(dt: datetime):
@@ -40,14 +40,14 @@ def _round_sec(dt: datetime) -> datetime:
 
 
 def _to_dt_utc(sf_t) -> datetime:
-    return sf_t.utc_datetime().replace(tzinfo=timezone.utc)
+    return sf_t.utc_datetime().replace(tzinfo=UTC)
 
 
 def _format_local(dt_utc: datetime, tz_name: str) -> str:
     try:
         tz = ZoneInfo(tz_name)
     except ZoneInfoNotFoundError:
-        tz = timezone.utc
+        tz = UTC
     return dt_utc.astimezone(tz).strftime("%Y-%m-%d %H:%M:%S %Z")
 
 
@@ -69,7 +69,7 @@ def get_live_position(
     name: str, line1: str, line2: str, dt_utc: datetime | None = None
 ) -> dict[str, Any]:
     """Propagate current satellite subpoint, altitude, and speed from cached TLE."""
-    now = _to_utc(dt_utc or datetime.now(timezone.utc))
+    now = _to_utc(dt_utc or datetime.now(UTC))
     sat = build_satellite(name, line1, line2)
     t = _sf_time(now)
     geo = sat.at(t)
@@ -212,7 +212,7 @@ def predict_passes(
     sample_points: int = 31,
 ) -> dict[str, Any]:
     """Predict all satellite passes above min_elevation_deg in [start_utc, start_utc + hours_ahead]."""
-    t0_dt = _to_utc(start_utc or datetime.now(timezone.utc))
+    t0_dt = _to_utc(start_utc or datetime.now(UTC))
     t1_dt = t0_dt + timedelta(hours=hours_ahead)
     t0 = _sf_time(t0_dt)
     t1 = _sf_time(t1_dt)
@@ -224,7 +224,7 @@ def predict_passes(
     raw_windows: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
 
-    for sf_t, ev in zip(t_events, events):
+    for sf_t, ev in zip(t_events, events, strict=True):
         dt_ev = _to_dt_utc(sf_t)
         ev_int = int(ev)
         if ev_int == 0:  # rise

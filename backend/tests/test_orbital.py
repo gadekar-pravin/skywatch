@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sgp4.api import Satrec, jday
@@ -19,7 +19,7 @@ from app.orbital.solar import (
 ISS_NAME = "ISS (ZARYA)"
 ISS_L1 = "1 25544U 98067A   26352.80371411  .00003464  00000+0  68857-4 0  9997"
 ISS_L2 = "2 25544  51.6317 106.3619 0006934 142.9268 217.2201 15.49917851600376"
-T0 = datetime(2026, 12, 19, 10, 0, 0, tzinfo=timezone.utc)
+T0 = datetime(2026, 12, 19, 10, 0, 0, tzinfo=UTC)
 
 
 def _independent_sgp4_altaz_rr(
@@ -266,7 +266,7 @@ def test_meeus_example_25a_solar_position():
     # Meeus, Astronomical Algorithms (2nd ed.), Example 25.a:
     # 1992 October 13, 0h TD -> JD 2448908.5
     # Book apparent RA = 198.378178 deg, apparent Dec = -7.78387 deg
-    dt = datetime(1992, 10, 13, 0, 0, 0, tzinfo=timezone.utc)
+    dt = datetime(1992, 10, 13, 0, 0, 0, tzinfo=UTC)
     assert abs(datetime_to_jd(dt) - 2448908.5) < 1e-9
     ra_deg, dec_deg = solar_ra_dec_deg(dt)
     assert abs(ra_deg - 198.378178) < 0.015
@@ -275,8 +275,8 @@ def test_meeus_example_25a_solar_position():
 
 def test_observer_sun_altitude_day_vs_night():
     # Pune noon IST (~06:30 UTC) vs midnight IST (~18:30 UTC)
-    noon = datetime(2026, 12, 19, 6, 30, 0, tzinfo=timezone.utc)
-    midnight = datetime(2026, 12, 19, 18, 30, 0, tzinfo=timezone.utc)
+    noon = datetime(2026, 12, 19, 6, 30, 0, tzinfo=UTC)
+    midnight = datetime(2026, 12, 19, 18, 30, 0, tzinfo=UTC)
     assert observer_sun_altitude_deg(18.52, 73.86, noon) > 40.0
     assert observer_sun_altitude_deg(18.52, 73.86, midnight) < -60.0
 
