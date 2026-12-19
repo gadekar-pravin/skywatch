@@ -68,6 +68,17 @@ function useMediaQuery(query: string): boolean {
 
 const EXPLAINER_HASH = '#how-it-works';
 
+/** Remembers that a visitor closed the replay site's intro strip. */
+const INTRO_DISMISSED_KEY = 'skywatch.introDismissed';
+
+function readIntroDismissed(): boolean {
+  try {
+    return window.localStorage.getItem(INTRO_DISMISSED_KEY) === '1';
+  } catch {
+    return false; // storage blocked: show the strip
+  }
+}
+
 /** Preferred preset IDs for the static replay site's initial landing run
  *  (favoring scored runs over unscored ones, choosing the newest match first). */
 const PREFERRED_SCORED_PRESET_IDS = new Set([
@@ -139,6 +150,9 @@ export default function App() {
   const [explainerOpen, setExplainerOpen] = useState(
     () => window.location.hash === EXPLAINER_HASH
   );
+  const [introDismissed, setIntroDismissed] = useState(readIntroDismissed);
+  // The replay site's run picker pulses until the visitor first uses it.
+  const [replayPickerUsed, setReplayPickerUsed] = useState(!IS_STATIC_REPLAY);
   // Wide screens show the agent flow beside the steps; narrower ones show
   // the compact step strip in the trace header instead.
   const isWide = useMediaQuery(WIDE_QUERY);
@@ -656,8 +670,12 @@ export default function App() {
                   }
                   e.target.value = '';
                 }}
+                onFocus={() => setReplayPickerUsed(true)}
+                onPointerDown={() => setReplayPickerUsed(true)}
                 disabled={isRunning}
-                className="select max-w-[260px]"
+                className={`select max-w-[260px] ${
+                  replayPickerUsed ? '' : 'select-beckon'
+                }`}
               >
                 <option value="">Replay saved run…</option>
                 {savedRuns.map((r) => (
@@ -744,6 +762,51 @@ export default function App() {
       {/* Mission Control stays mounted while the explainer page shows, so the
           globe, step graph and any live run stream keep their state. */}
       <div hidden={explainerOpen}>
+      {/* Replay site intro: tells a first-time visitor what they are watching
+          and points to the explainer. Closing it is remembered per browser. */}
+      {IS_STATIC_REPLAY && !introDismissed && (
+        <section
+          aria-labelledby="h-intro"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-beam/30 bg-beam/[0.07] px-5 py-3"
+        >
+          <div className="min-w-0 flex-1 basis-[28rem]">
+            <h2 id="h-intro" className="hud-title text-beam">
+              What you are watching
+            </h2>
+            <p className="mt-1 text-[13px] leading-relaxed text-body">
+              SkyWatch is a Python AI agent that answers sky-watching questions,
+              like when the ISS will pass overhead and whether the sky will be
+              clear, by calling live orbit and weather tools. This page replays
+              recorded runs step by step.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openExplainer}
+              className="btn btn-primary font-display text-sm uppercase tracking-[0.16em]"
+            >
+              How it works →
+            </button>
+            <button
+              type="button"
+              aria-label="Close intro"
+              title="Close intro"
+              onClick={() => {
+                setIntroDismissed(true);
+                try {
+                  window.localStorage.setItem(INTRO_DISMISSED_KEY, '1');
+                } catch {
+                  // storage blocked: closed for this visit only
+                }
+              }}
+              className="btn min-h-9 px-3 text-mute"
+            >
+              ✕
+            </button>
+          </div>
+        </section>
+      )}
       {/* Command bar: the question. Full editor when idle, a one-line echo of
           the run's prompt once a run is on screen. */}
       <section

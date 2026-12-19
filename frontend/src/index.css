@@ -491,6 +491,24 @@ dialog[open].hud-dialog {
   }
 }
 
+/* Replay site's run picker: a slow border glow that says "pick a recording".
+   App.tsx drops the class once the visitor focuses or clicks the picker. */
+.select-beckon {
+  animation: beckon 2.4s ease-in-out infinite;
+}
+
+@keyframes beckon {
+  0%,
+  100% {
+    border-color: var(--color-control);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-beam) 0%, transparent);
+  }
+  50% {
+    border-color: var(--color-beam);
+    box-shadow: 0 0 10px 1px color-mix(in srgb, var(--color-beam) 45%, transparent);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   details.trace-details > summary::before {
     transition: rotate 0.18s ease;
@@ -514,6 +532,10 @@ dialog[open].hud-dialog {
   .step-pulse {
     animation: none;
     outline: 2px solid var(--color-beam);
+  }
+  .select-beckon {
+    animation: none;
+    border-color: var(--color-beam);
   }
 }
 
