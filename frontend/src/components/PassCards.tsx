@@ -1,9 +1,11 @@
 import type { PassesArtifact, ScoreArtifact, WeatherArtifact } from '../types';
+import { InfoTip } from './InfoTip';
 
 interface PassCardsProps {
   passes: PassesArtifact | null;
   weather: WeatherArtifact | null;
   score: ScoreArtifact | null;
+  status: 'idle' | 'running' | 'completed' | 'failed';
   selectedPassId: string | null;
   onSelectPass: (passId: string) => void;
 }
@@ -12,17 +14,24 @@ export function PassCards({
   passes,
   weather,
   score,
+  status,
   selectedPassId,
   onSelectPass,
 }: PassCardsProps) {
   if (!passes || passes.passes.length === 0) {
+    const emptyText =
+      status === 'running'
+        ? 'Calculating upcoming satellite passes…'
+        : status === 'completed' || status === 'failed'
+          ? 'No satellite passes were returned for this run.'
+          : 'Run a mission or pick a quick example to calculate upcoming satellite passes.';
     return (
       <section aria-labelledby="h-passes" className="space-y-2">
         <h2 id="h-passes" className="hud-title">
-          Ranked Passes
+          Upcoming Passes
         </h2>
         <div className="border border-dashed border-edge bg-panel/60 p-4 text-xs text-mute">
-          Run a mission or select a preset to propagate upcoming satellite passes.
+          {emptyText}
         </div>
       </section>
     );
@@ -42,19 +51,27 @@ export function PassCards({
     return ra - rb;
   });
 
-  // Shared column template so the header lines up with every row. The cloud
-  // column only exists when weather was fetched (optical mode).
+  // Shared column template so the header lines up with every row and stays
+  // <= 536px inside the 540px xl aside (no sideways scroll on optical runs).
   const hasCloud = wxByPass.size > 0;
   const cols = hasCloud
-    ? 'grid-cols-[4.5rem_2rem_minmax(10.5rem,1fr)_3rem_3.5rem_2.5rem_4.5rem]'
-    : 'grid-cols-[4.5rem_2rem_minmax(10.5rem,1fr)_3rem_3.5rem_4.5rem]';
+    ? 'grid-cols-[4.5rem_2rem_minmax(10.5rem,1fr)_3rem_3.5rem_3rem_4rem]'
+    : 'grid-cols-[4.5rem_2rem_minmax(10.5rem,1fr)_3rem_3.5rem_4rem]';
+  const minW = hasCloud ? 'min-w-[33.5rem]' : 'min-w-[30.5rem]';
 
   return (
     <section aria-labelledby="h-passes" className="space-y-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="h-passes" className="hud-title">
-          Predicted &amp; Ranked Passes
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 id="h-passes" className="hud-title">
+            Upcoming Passes
+          </h2>
+          <InfoTip label="Upcoming Passes">
+            Optical mode requires a dark sky, sunlit satellite, and clouds below
+            your limit. Radio mode ranks passes by max elevation and duration,
+            and works day or night through clouds. Scores run 0–100.
+          </InfoTip>
+        </div>
         {score && (
           <p className="lbl">
             {score.mode === 'radio' ? 'Radio mode' : 'Optical mode'} ·{' '}
@@ -62,25 +79,33 @@ export function PassCards({
           </p>
         )}
       </div>
+      <p className="text-xs text-mute">
+        Click any pass to plot it on the globe and sky map.
+      </p>
+      {!score && status === 'completed' && (
+        <p className="border border-sig-warn/40 bg-sig-warn/10 px-2.5 py-1.5 text-xs text-sig-warn">
+          No pass ranking was produced for this run.
+        </p>
+      )}
 
       {/* Own scroll area (~6 rows) so the list never pushes the visuals down */}
       <div className="max-h-[13rem] overflow-auto border border-line bg-panel">
         <div
           aria-hidden="true"
-          className={`lbl sticky top-0 z-10 grid ${cols} min-w-[34rem] gap-x-1.5 border-b border-line bg-panel px-2 py-1 text-[10px]`}
+          className={`lbl sticky top-0 z-10 grid ${cols} ${minW} gap-x-1.5 border-b border-line bg-panel px-1.5 py-1 text-[10px]`}
         >
           <span>Rank</span>
           <span>Pass</span>
-          <span>Culmination (local)</span>
-          <span className="text-right">Max</span>
-          <span className="text-right">Dur</span>
-          {hasCloud && <span className="text-right">Cloud</span>}
+          <span>Peak time (local)</span>
+          <span className="text-right">Elev.</span>
+          <span className="text-right">Dur.</span>
+          {hasCloud && <span className="text-right">Clouds</span>}
           {/* Score column is shaded top to bottom so it reads as one block */}
-          <span className="-my-1 bg-beam/[0.08] px-2 py-1 text-right text-beam">
+          <span className="-my-1 bg-beam/[0.08] px-1.5 py-1 text-right text-beam">
             Score
           </span>
         </div>
-        <ul className="min-w-[34rem] divide-y divide-line">
+        <ul className={`${minW} divide-y divide-line`}>
           {ordered.map((p) => {
             const st = statuses[p.pass_id];
             const wx = wxByPass.get(p.pass_id);
@@ -97,7 +122,7 @@ export function PassCards({
                   aria-pressed={isSelected}
                   title={showReason ? st?.reason : undefined}
                   onClick={() => onSelectPass(p.pass_id)}
-                  className={`block w-full cursor-pointer px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-beam ${
+                  className={`block w-full cursor-pointer px-1.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-beam ${
                     isSelected
                       ? 'bg-beam/10 shadow-[inset_2px_0_0_var(--color-beam)]'
                       : 'hover:bg-white/[0.03]'
@@ -119,7 +144,7 @@ export function PassCards({
                         </span>
                       ) : (
                         <span className="chip border-edge px-1.5 py-px text-[10px] text-mute">
-                          UNSCORED
+                          {status === 'running' ? 'SCORING…' : 'UNRANKED'}
                         </span>
                       )}
                     </span>
@@ -155,7 +180,7 @@ export function PassCards({
                         )}
                       </span>
                     )}
-                    <span className="relative -my-1.5 flex items-center justify-end self-stretch whitespace-nowrap bg-beam/[0.08] px-2 py-1.5">
+                    <span className="relative -my-1.5 flex items-center justify-end self-stretch whitespace-nowrap bg-beam/[0.08] px-1.5 py-1.5">
                       {st?.qualified && st.score !== undefined ? (
                         <>
                           {/* bar filled to the score out of 100 */}
@@ -184,14 +209,19 @@ export function PassCards({
                       )}
                     </span>
                   </span>
-                  {(isClipped || (isSelected && showReason)) && (
-                    <span className="mt-1 flex items-center gap-2 text-xs text-mute">
+                  {(isClipped || (showReason && (isRejected || isSelected))) && (
+                    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-mute">
                       {isClipped && (
-                        <span className="chip border-sig-warn px-1.5 py-px text-[10px] text-sig-warn">
+                        <span
+                          title="Pass started or ended outside the search window"
+                          className="chip border-sig-warn px-1.5 py-px text-[10px] text-sig-warn"
+                        >
                           CLIPPED
                         </span>
                       )}
-                      {isSelected && showReason && <span>{st?.reason}</span>}
+                      {showReason && (isRejected || isSelected) && (
+                        <span>{st?.reason}</span>
+                      )}
                     </span>
                   )}
                 </button>

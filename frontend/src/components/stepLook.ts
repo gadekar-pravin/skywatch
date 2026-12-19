@@ -92,8 +92,35 @@ export function stepLook(s: TraceStep): StatusLook {
   };
 }
 
+const HUMAN_TOOL_TITLES: Record<string, string> = {
+  geocode_location: 'Find location',
+  resolve_and_fetch_tle: 'Get orbit (TLE)',
+  predict_satellite_passes: 'Predict passes',
+  get_sky_weather_and_space_weather: 'Check weather',
+  score_viewing_windows: 'Rank passes',
+  create_sky_alert: 'Arm alert',
+};
+
 export function stepTitle(s: TraceStep): string {
   if (s.kind === 'final') return 'Final Answer';
   if (s.kind === 'format_error') return 'Format Retry';
   return s.toolName ?? '';
+}
+
+/** Short plain-English title (<= 18 chars) that fits StepGraph nodes without truncating. */
+export function stepHumanTitle(s: TraceStep): string {
+  if (s.kind === 'final') return 'Final Answer';
+  if (s.kind === 'format_error') return 'Format Retry';
+  if (s.toolName && s.toolName in HUMAN_TOOL_TITLES) {
+    return HUMAN_TOOL_TITLES[s.toolName];
+  }
+  return s.toolName ?? '';
+}
+
+/** User-facing status badge label: NO_QUALIFYING_PASSES is a valid "no match", not a crash. */
+export function stepStatusLabel(s: TraceStep): string {
+  if (s.status === 'ERROR' && errorCode(s.observation) === 'NO_QUALIFYING_PASSES') {
+    return 'NO MATCH';
+  }
+  return s.status;
 }

@@ -7,8 +7,8 @@ from app.tools.registry import ToolRegistry
 PRESETS: list[dict[str, str]] = [
     {
         "preset_id": "iss-optical-pune",
-        "label": "ISS optical pass (Pune)",
-        "hint": "Name disambiguation, twilight/shadow & cloud ranking",
+        "label": "Best naked-eye ISS pass (Pune)",
+        "hint": "Checks dark sky, sunlit orbit & live clouds",
         "prompt": (
             "Find the best naked-eye ISS pass from Pune in the next 72 hours, "
             "avoiding clouds and daylight."
@@ -16,8 +16,8 @@ PRESETS: list[dict[str, str]] = [
     },
     {
         "preset_id": "iss-radio-doppler",
-        "label": "ISS radio Doppler (145.8 MHz)",
-        "hint": "Radio mode ignores daylight/cloud + exact Doppler shift",
+        "label": "ISS radio pass & Doppler (145.8 MHz)",
+        "hint": "Best radio pass by elevation & duration + Doppler shift (works day or night)",
         "prompt": (
             "Which ISS pass over Pune in the next 72 hours is best for the "
             "145.800 MHz radio downlink, and what Doppler shift should I expect?"
@@ -25,8 +25,8 @@ PRESETS: list[dict[str, str]] = [
     },
     {
         "preset_id": "strict-cloud-recovery",
-        "label": "Zero-survivor constraint recovery",
-        "hint": "Strict filter triggers NO_QUALIFYING_PASSES & open relaxation",
+        "label": "Strict sky filter (>65° & <5% cloud)",
+        "hint": "Shows how the agent reports why no pass qualified instead of guessing",
         "prompt": (
             "Find an ISS pass over Pune in the next 72 hours above 65 degrees "
             "elevation with less than 5% cloud cover."
@@ -34,8 +34,8 @@ PRESETS: list[dict[str, str]] = [
     },
     {
         "preset_id": "pass-countdown-alert",
-        "label": "Pass countdown + ntfy alert",
-        "hint": "Validation/config recovery or armed T-15m watcher",
+        "label": "Best ISS pass + 15-min reminder",
+        "hint": "Finds the top pass and arms a persistent countdown alert",
         "prompt": (
             "Find the best ISS pass over Pune in the next 72 hours and arm an "
             "alert 15 minutes before it rises via ntfy."

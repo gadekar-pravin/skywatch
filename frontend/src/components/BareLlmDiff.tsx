@@ -8,6 +8,7 @@ import type {
 
 interface BareLlmDiffProps {
   visible: boolean;
+  mode: 'idle' | 'live' | 'replay';
   bareResult: BareLlmResult | null;
   model: string;
   tle: TleArtifact | null;
@@ -19,6 +20,7 @@ interface BareLlmDiffProps {
 
 export function BareLlmDiff({
   visible,
+  mode,
   bareResult,
   model,
   tle,
@@ -33,7 +35,7 @@ export function BareLlmDiff({
   const topPass =
     topRanked && passes
       ? passes.passes.find((p) => p.pass_id === topRanked.pass_id) ?? null
-      : passes?.passes[0] ?? null;
+      : null;
 
   return (
     <section
@@ -42,19 +44,23 @@ export function BareLlmDiff({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="h-bare" className="hud-title text-sig-warn">
-          Bare LLM vs. SkyWatch (Tool-Grounded)
+          Same Question: Without Tools vs. With Tools
         </h3>
         <span className="font-mono text-xs text-mute">
           {model || 'gemini-3.8-flash'}
         </span>
       </div>
+      <p className="mt-1 text-xs text-mute">
+        Compare the same AI answering without orbit or weather tools against
+        SkyWatch&apos;s top-ranked pass from tool results.
+      </p>
 
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
         {/* Bare LLM raw answer */}
         <div className="border border-dashed border-sig-warn/50 bg-void p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="chip border-sig-warn text-sig-warn">
-              Bare LLM (No Tools)
+              AI Without Tools
             </span>
             {bareResult && (
               <span className="font-mono text-xs text-mute">
@@ -88,7 +94,11 @@ export function BareLlmDiff({
 
         {/* SkyWatch structured grounded summary */}
         <div className="border border-sig-ok/50 bg-sig-ok/5 p-3">
-          <span className="chip chip-solid-ok">SkyWatch (Verified Tools)</span>
+          <span className="chip chip-solid-ok">
+            {mode === 'replay'
+              ? 'SkyWatch (Recorded Tools)'
+              : 'SkyWatch (Live Tools)'}
+          </span>
           {topPass ? (
             <dl className="mt-2.5 space-y-1.5 text-xs">
               <div className="flex justify-between gap-3">
@@ -130,7 +140,7 @@ export function BareLlmDiff({
               )}
               {weather?.kp && (
                 <div className="flex justify-between gap-3">
-                  <dt className="text-mute">NOAA Kp</dt>
+                  <dt className="text-mute">Space Weather (Kp)</dt>
                   <dd className="text-right font-mono text-body">
                     {weather.kp.latest} ({weather.kp.label})
                   </dd>
@@ -138,9 +148,35 @@ export function BareLlmDiff({
               )}
             </dl>
           ) : (
-            <p className="mt-2.5 text-xs text-mute">
-              Awaiting SGP4 &amp; weather tool results…
-            </p>
+            <div className="mt-2.5 space-y-2 text-xs text-mute">
+              <p>
+                {status === 'running'
+                  ? 'Waiting for orbit, weather, and ranking tool results…'
+                  : passes && passes.passes.length > 0
+                    ? `${passes.passes.length} pass${passes.passes.length === 1 ? '' : 'es'} predicted, but none were ranked as a winner under the requested constraints.`
+                    : 'No ranked satellite pass was produced for this run.'}
+              </p>
+              {(tle || weather?.kp) && (
+                <dl className="space-y-1 border-t border-line/60 pt-2">
+                  {tle && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-mute">TLE epoch</dt>
+                      <dd className="text-right font-mono text-body">
+                        {tle.epoch_utc.slice(0, 16)}Z ({tle.source})
+                      </dd>
+                    </div>
+                  )}
+                  {weather?.kp && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-mute">Space Weather (Kp)</dt>
+                      <dd className="text-right font-mono text-body">
+                        {weather.kp.latest} ({weather.kp.label})
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+            </div>
           )}
         </div>
       </div>

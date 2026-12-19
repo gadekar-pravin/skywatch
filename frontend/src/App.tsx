@@ -444,6 +444,7 @@ export default function App() {
           <span
             className="inline-flex items-baseline gap-2"
             aria-label="Current UTC time"
+            title="Coordinated Universal Time, used for orbital predictions"
           >
             <span className="lbl">UTC</span>
             <span className="font-mono text-base font-medium text-white">
@@ -451,7 +452,7 @@ export default function App() {
             </span>
           </span>
           <span className="inline-flex items-center gap-2">
-            <span className="lbl">NOAA Kp</span>
+            <span className="lbl">Space Weather (Kp)</span>
             <InfoTip label="Space Weather (Kp)">
               Observed planetary geomagnetic activity (0–9). Values 5+ indicate
               geomagnetic storms that can disrupt radio signals and trigger
@@ -468,7 +469,7 @@ export default function App() {
             <span className={`font-mono text-xs font-medium uppercase ${kpText}`}>
               {displayedKp
                 ? `${displayedKp.latest} · ${displayedKp.label}`
-                : 'standby'}
+                : '—'}
             </span>
           </span>
         </div>
@@ -549,6 +550,7 @@ export default function App() {
               <button
                 type="button"
                 aria-pressed={compareBare}
+                title="Also ask the AI with no tools so you can compare answers with and without live data"
                 onClick={() => setCompareBare((v) => !v)}
                 className={`btn ${
                   compareBare ? 'border-sig-warn bg-sig-warn/15 text-sig-warn' : ''
@@ -568,6 +570,7 @@ export default function App() {
           <button
             type="button"
             disabled={!state.runId}
+            title="View, copy, or download redacted run logs (.jsonl, .md, and tool matrix)"
             onClick={() => setExportOpen(true)}
             className="btn"
           >
@@ -802,7 +805,7 @@ export default function App() {
         <div className="px-5 pt-4">
           <Suspense
             fallback={
-              <div className="flex h-[220px] items-center justify-center border border-line bg-panel font-mono text-xs text-dim">
+              <div className="flex h-[256px] items-center justify-center border border-line bg-panel font-mono text-xs text-dim">
                 Loading graph…
               </div>
             }
@@ -838,6 +841,7 @@ export default function App() {
                 state.status === 'running' &&
                 state.compareBareLlm)
             }
+            mode={state.mode}
             bareResult={state.bareResult}
             model={state.model || selectedModel}
             tle={state.tle}
@@ -860,6 +864,7 @@ export default function App() {
             passes={state.passes}
             weather={state.weather}
             score={state.score}
+            status={state.status}
             selectedPassId={selectedPass?.pass_id ?? null}
             onSelectPass={(passId) => {
               dispatch({ type: 'SELECT_PASS', passId });
@@ -892,6 +897,7 @@ export default function App() {
 
           {(state.passes !== null || state.weather !== null) && (
             <CloudDopplerSvg
+              key={state.runId ?? 'idle'}
               passes={state.passes}
               selectedPass={selectedPass}
               weather={state.weather}

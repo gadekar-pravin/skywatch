@@ -1,9 +1,11 @@
 import Markdown from 'react-markdown';
 import type { TraceStep } from '../types';
+import { stepHumanTitle } from './stepLook';
 
 interface MissionResultProps {
   /** the final step of the chain (kind 'final', with an answer) */
   step: TraceStep;
+  steps: TraceStep[];
   stepNumber: number;
   totalMs: number | null;
   pulsed: boolean;
@@ -14,6 +16,7 @@ interface MissionResultProps {
  *  from the tool steps so it is easy to find. */
 export function MissionResult({
   step,
+  steps,
   stepNumber,
   totalMs,
   pulsed,
@@ -59,17 +62,25 @@ export function MissionResult({
 
       {step.evidenceRefs && step.evidenceRefs.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-          <span className="lbl mr-1">Evidence</span>
-          {step.evidenceRefs.map((ref) => (
-            <button
-              key={ref}
-              type="button"
-              onClick={() => onJumpToStep(ref)}
-              className="btn min-h-7 px-2"
-            >
-              [{ref}]
-            </button>
-          ))}
+          <span className="lbl mr-1">Verified by steps</span>
+          {step.evidenceRefs.map((ref) => {
+            const idx = steps.findIndex((candidate) => candidate.stepId === ref);
+            const matched = idx >= 0 ? steps[idx] : null;
+            const label = matched
+              ? `${String(idx + 1).padStart(2, '0')} · ${stepHumanTitle(matched)}`
+              : ref;
+            return (
+              <button
+                key={ref}
+                type="button"
+                title={`Jump to ${ref}${matched ? ` (${stepHumanTitle(matched)})` : ''}`}
+                onClick={() => onJumpToStep(ref)}
+                className="btn min-h-7 px-2"
+              >
+                [{label}]
+              </button>
+            );
+          })}
         </div>
       )}
     </section>

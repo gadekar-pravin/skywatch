@@ -274,15 +274,18 @@ export function GlobePanel({
             </span>
           ) : null}
         </div>
-        <button
-          type="button"
-          onClick={handleCenterObserver}
-          aria-label={location ? `Center on ${location.name}` : 'Center globe'}
-          title={location ? `Center on ${location.name}` : 'Center globe'}
-          className="btn min-h-7 px-2"
-        >
-          Center
-        </button>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-dim">Drag · zoom</span>
+          <button
+            type="button"
+            onClick={handleCenterObserver}
+            aria-label={location ? `Center on ${location.name}` : 'Center globe'}
+            title={location ? `Center on ${location.name}` : 'Center globe'}
+            className="btn min-h-7 px-2"
+          >
+            Center
+          </button>
+        </div>
       </div>
 
       {webglError ? (
@@ -306,17 +309,33 @@ export function GlobePanel({
       )}
 
       <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-mute">
-        <li className="inline-flex items-center gap-1.5" title="Live position (1 Hz)">
-          <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-sig-warn" />
-          Live
-        </li>
-        <li className="inline-flex items-center gap-1.5" title="Selected future pass">
+        {mode !== 'replay' && (
+          <li className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-sig-warn" />
+            Current satellite
+          </li>
+        )}
+        <li className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="inline-block h-1 w-4 bg-beam" />
-          Pass
+          Selected pass
         </li>
-        <li className="inline-flex items-center gap-1.5" title="Observer footprint">
+        <li className="inline-flex items-center gap-1.5">
+          <svg width="16" height="8" aria-hidden="true">
+            <line
+              x1="0"
+              y1="4"
+              x2="16"
+              y2="4"
+              stroke="rgba(132, 150, 169, 0.75)"
+              strokeWidth="1.5"
+              strokeDasharray="3 2"
+            />
+          </svg>
+          Orbit track
+        </li>
+        <li className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-sig-ok" />
-          Observer
+          Viewing location
         </li>
       </ul>
     </section>

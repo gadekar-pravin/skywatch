@@ -1,7 +1,8 @@
 import { IS_STATIC_REPLAY } from '../api';
 import type { TraceStep } from '../types';
+import { InfoTip } from './InfoTip';
 import { MissionResult } from './MissionResult';
-import { stepLook, stepTitle } from './stepLook';
+import { stepHumanTitle, stepLook, stepStatusLabel, stepTitle } from './stepLook';
 
 
 interface TracePanelProps {
@@ -110,7 +111,7 @@ export function TracePanel({
               : 'Waiting for a mission to start.'}
           </p>
         ) : (
-          <div role="status" className="flex flex-wrap gap-x-7 gap-y-2.5">
+          <div className="flex flex-wrap gap-x-7 gap-y-2.5">
             <div>
               <div className="lbl">Iteration</div>
               <div className="font-mono text-[22px] font-medium leading-tight text-white">
@@ -125,8 +126,15 @@ export function TracePanel({
               </div>
             </div>
             <div>
-              <div className="lbl">
-                Self-correction{selfCorrections === 1 ? '' : 's'}
+              <div className="lbl inline-flex items-center gap-1.5">
+                <span>
+                  Self-correction{selfCorrections === 1 ? '' : 's'}
+                </span>
+                <InfoTip label="Self-corrections">
+                  Times a tool call failed and a later retry of that same tool
+                  succeeded (for example, disambiguating &ldquo;ISS&rdquo; or
+                  switching from an unconfigured push channel).
+                </InfoTip>
               </div>
               <div
                 className={`font-mono text-[22px] font-medium leading-tight ${
@@ -148,6 +156,7 @@ export function TracePanel({
             <div>
               <div className="lbl">Status</div>
               <div
+                role="status"
                 className={`font-mono text-sm font-bold uppercase leading-[27px] tracking-[0.1em] ${statusTone}`}
               >
                 {status === 'running' && (
@@ -171,18 +180,20 @@ export function TracePanel({
           <nav aria-label="Steps" className="flex gap-1">
             {steps.map((s, i) => {
               const look = stepLook(s);
+              const human = stepHumanTitle(s);
+              const raw = stepTitle(s);
               return (
                 <a
                   key={s.stepId}
                   href={`#trace-${s.stepId}`}
-                  title={`${s.stepId} · ${stepTitle(s)} · ${s.status}`}
+                  title={`${s.stepId} · ${human}${raw && raw !== human ? ` (${raw})` : ''} · ${stepStatusLabel(s)}`}
                   className={`min-w-0 flex-1 border-t-[3px] px-2 py-1.5 hover:brightness-150 ${look.strip}`}
                 >
                   <div className="font-mono text-[11px] font-bold">
                     {String(i + 1).padStart(2, '0')}
                   </div>
                   <div className="truncate font-mono text-[11px] text-body">
-                    {stepTitle(s)}
+                    {human}
                   </div>
                 </a>
               );
@@ -244,6 +255,7 @@ export function TracePanel({
               {isFinal && s.answer ? (
                 <MissionResult
                   step={s}
+                  steps={steps}
                   stepNumber={i + 1}
                   totalMs={totalMs}
                   pulsed={isPulsed}
@@ -259,10 +271,12 @@ export function TracePanel({
                     <span className="font-mono text-xs font-bold text-dim">
                       {String(i + 1).padStart(2, '0')}
                     </span>
-                    <span className="break-all font-mono text-[15px] font-bold text-white">
-                      {stepTitle(s)}
+                    <span className="break-words font-sans text-[15px] font-semibold text-white">
+                      {stepHumanTitle(s)}
                     </span>
-                    <span className={`chip ${look.chip}`}>{s.status}</span>
+                    <span className={`chip ${look.chip}`}>
+                      {stepStatusLabel(s)}
+                    </span>
                     {typeof s.latencyMs === 'number' && (
                       <span className="ml-auto font-mono text-xs font-medium text-mute">
                         {s.stepId} · {s.latencyMs} ms

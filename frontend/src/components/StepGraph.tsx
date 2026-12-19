@@ -15,7 +15,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
 import type { TraceStep } from '../types';
-import { stepLook, stepTitle } from './stepLook';
+import { stepHumanTitle, stepLook, stepStatusLabel, stepTitle } from './stepLook';
 
 /* ------------------------------------------------------------------ */
 /* Pure derivation: steps + run status -> React Flow nodes and edges.  */
@@ -78,7 +78,10 @@ function collectStrings(value: unknown, out: string[]): string[] {
 }
 
 function stepAriaLabel(s: TraceStep, index: number): string {
-  return `Step ${String(index + 1).padStart(2, '0')}: ${stepTitle(s)}, ${s.status}`;
+  const human = stepHumanTitle(s);
+  const raw = stepTitle(s);
+  const detail = raw && raw !== human ? ` (${raw})` : '';
+  return `Step ${String(index + 1).padStart(2, '0')}: ${human}${detail}, ${stepStatusLabel(s)}`;
 }
 
 export function deriveStepGraph(
@@ -250,6 +253,9 @@ function Handles() {
 function StepNodeView({ data }: NodeProps<StepNode>) {
   const { step, index } = data;
   const look = stepLook(step);
+  const human = stepHumanTitle(step);
+  const raw = stepTitle(step);
+  const statusLabel = stepStatusLabel(step);
   return (
     <>
       <Handles />
@@ -260,16 +266,16 @@ function StepNodeView({ data }: NodeProps<StepNode>) {
         <a
           href={`#trace-${step.stepId}`}
           aria-label={stepAriaLabel(step, index)}
-          title={`${step.stepId} · ${stepTitle(step)} · ${step.status}`}
+          title={`${step.stepId} · ${human}${raw && raw !== human ? ` (${raw})` : ''} · ${statusLabel}`}
           style={{ width: NODE_W, height: NODE_H }}
           className={`nopan pointer-events-auto block border border-t-[3px] px-2 py-1 hover:brightness-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beam ${look.strip}`}
         >
           <span className="flex items-baseline justify-between gap-2 font-mono text-[11px] font-bold">
             <span>{String(index + 1).padStart(2, '0')}</span>
-            <span className="truncate text-[9px] tracking-[0.1em]">{step.status}</span>
+            <span className="truncate text-[9px] tracking-[0.1em]">{statusLabel}</span>
           </span>
           <span className="block truncate font-mono text-[11px] text-body">
-            {stepTitle(step)}
+            {human}
           </span>
         </a>
       </div>
@@ -401,36 +407,86 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
     .join('|');
 
   return (
-    <nav aria-label="Steps graph" className="step-graph h-[220px] border border-line bg-panel px-3">
-      <ReactFlow<GraphNode, FlowEdge>
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        fitView
-        fitViewOptions={FIT}
-        minZoom={0.2}
-        maxZoom={2}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        nodesFocusable={false}
-        edgesFocusable={false}
-        elementsSelectable={false}
-        disableKeyboardA11y
-        zoomOnScroll={false}
-        zoomOnDoubleClick={false}
-        preventScrolling={false}
-        attributionPosition="bottom-right"
-      >
-        <Controls
-          showInteractive={false}
+    <nav aria-label="Agent flow graph" className="border border-line bg-panel">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-line px-3.5 py-2 text-xs">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <span className="hud-title text-[12px]">Agent Flow</span>
+          <span className="text-mute">Click any step to jump to its details</span>
+        </div>
+        <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-mute">
+          <li className="inline-flex items-center gap-1.5">
+            <svg width="18" height="8" aria-hidden="true">
+              <line x1="0" y1="4" x2="18" y2="4" stroke="#526a81" strokeWidth="1.5" />
+            </svg>
+            Next step
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <svg width="18" height="8" aria-hidden="true">
+              <line x1="0" y1="4" x2="18" y2="4" stroke="#5ad7ff" strokeWidth="1.5" />
+            </svg>
+            Data passed (top)
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <svg width="18" height="8" aria-hidden="true">
+              <line
+                x1="0"
+                y1="4"
+                x2="18"
+                y2="4"
+                stroke="#ff6a55"
+                strokeWidth="1.5"
+                strokeDasharray="4 2"
+              />
+            </svg>
+            Retry (bottom)
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <svg width="18" height="8" aria-hidden="true">
+              <line
+                x1="0"
+                y1="4"
+                x2="18"
+                y2="4"
+                stroke="#c59bff"
+                strokeWidth="1.5"
+                strokeDasharray="2 2"
+              />
+            </svg>
+            Cited in answer (bottom)
+          </li>
+        </ul>
+      </div>
+      <div className="step-graph h-[220px] px-3">
+        <ReactFlow<GraphNode, FlowEdge>
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          fitView
           fitViewOptions={FIT}
-          orientation="horizontal"
-          position="bottom-left"
-          aria-label="Graph zoom controls"
-        />
-        <RefitOnChange signature={signature} />
-      </ReactFlow>
+          minZoom={0.2}
+          maxZoom={2}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          nodesFocusable={false}
+          edgesFocusable={false}
+          elementsSelectable={false}
+          disableKeyboardA11y
+          zoomOnScroll={false}
+          zoomOnDoubleClick={false}
+          preventScrolling={false}
+          attributionPosition="bottom-right"
+        >
+          <Controls
+            showInteractive={false}
+            fitViewOptions={FIT}
+            orientation="horizontal"
+            position="bottom-left"
+            aria-label="Graph zoom controls"
+          />
+          <RefitOnChange signature={signature} />
+        </ReactFlow>
+      </div>
     </nav>
   );
 }

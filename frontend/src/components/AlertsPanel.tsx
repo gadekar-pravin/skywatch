@@ -15,6 +15,12 @@ interface AlertsPanelProps {
 
 const NTFY_RE = /^[A-Za-z0-9_-]{3,64}$/;
 
+const RULE_TYPE_LABELS: Record<AlertRule['rule_type'], string> = {
+  pass_countdown: 'Pass countdown reminder',
+  live_proximity: 'Overhead proximity alert',
+  kp_threshold: 'Space weather (Kp) alert',
+};
+
 // Rendered as a right-hand drawer (<dialog>, same open/close pattern as
 // ExportDialog). It stays mounted so form state survives closing it.
 export function AlertsPanel({
@@ -154,8 +160,8 @@ export function AlertsPanel({
 
         {activeRules.length === 0 ? (
           <p className="text-xs text-mute">
-            No active watchers. Run preset 4 or ask the agent to arm a pass
-            countdown, proximity, or Kp alert.
+            No active watchers. Try the pass-reminder example or ask the agent
+            to set a pass countdown, proximity, or Kp alert.
           </p>
         ) : (
           <ul className="space-y-2 text-xs">
@@ -182,15 +188,17 @@ export function AlertsPanel({
                     Remove
                   </button>
                 </div>
-                <div className="font-mono text-xs font-medium text-ink">
-                  {r.rule_type}{' '}
-                  <span className="font-normal text-mute">({r.channel})</span>
+                <div className="font-sans text-xs font-semibold text-ink">
+                  {RULE_TYPE_LABELS[r.rule_type] ?? r.rule_type}{' '}
+                  <span className="font-mono font-normal text-mute">
+                    ({r.channel})
+                  </span>
                 </div>
                 <p className="break-words leading-snug text-mute">
                   {r.rule_type === 'pass_countdown'
                     ? `${String(r.config.satellite_name ?? '')} · T-${String(r.config.lead_minutes ?? '')}m · ${String(r.config.fires_at_local ?? '')}`
                     : r.rule_type === 'kp_threshold'
-                      ? `NOAA Kp ≥ ${String(r.config.kp_threshold ?? '')}`
+                      ? `Space Weather Kp ≥ ${String(r.config.kp_threshold ?? '')}`
                       : `${String(r.config.satellite_name ?? '')} ≥ ${String(r.config.min_elevation_deg ?? '')}° (${String(r.config.location_name ?? '')})`}
                 </p>
               </li>
@@ -200,10 +208,13 @@ export function AlertsPanel({
 
         {/* ntfy topic slug config */}
         <div className="space-y-1.5 border-t border-line pt-3">
-          <label htmlFor="ntfy-topic" className="block text-xs text-body">
-            ntfy.sh topic slug{' '}
-            <span className="text-mute">(server-only; never sent to LLM)</span>
+          <label htmlFor="ntfy-topic" className="block text-xs font-medium text-ink">
+            Push notifications (ntfy.sh topic)
           </label>
+          <p className="text-xs text-mute">
+            Optional: enter a topic name for phone or desktop alerts — stored on
+            the server, never sent to the AI.
+          </p>
           <div className="flex gap-1.5">
             <input
               id="ntfy-topic"

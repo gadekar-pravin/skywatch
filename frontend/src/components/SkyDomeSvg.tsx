@@ -1,4 +1,5 @@
 import type { PassRecord, SkySample } from '../types';
+import { InfoTip } from './InfoTip';
 
 interface SkyDomeSvgProps {
   selectedPass: PassRecord | null;
@@ -65,9 +66,18 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
       aria-labelledby="h-skydome"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 id="h-skydome" className="hud-title">
-          Sky Dome (Looking Up)
-        </h2>
+        <div className="flex items-center gap-1.5">
+          <h2 id="h-skydome" className="hud-title">
+            Sky Dome (Looking Up)
+          </h2>
+          <InfoTip label="Sky Dome">
+            Map of the sky looking straight up: the outer ring is the horizon
+            (0°) and the center is overhead (90°). Hold the map above your head
+            with N pointing north; east is then on your left, as in the real
+            sky. Start and End mark where the pass crosses the minimum elevation
+            threshold (typically 15°).
+          </InfoTip>
+        </div>
         {selectedPass && (
           <span className="font-mono text-xs font-medium text-beam">
             {selectedPass.pass_id} · max {selectedPass.max_elevation_deg}°
@@ -81,7 +91,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
           role="img"
           aria-label={
             selectedPass
-              ? `Polar sky plot for ${selectedPass.pass_id}, rising at azimuth ${selectedPass.aos_azimuth_deg} degrees, peaking at ${selectedPass.max_elevation_deg} degrees, setting at ${selectedPass.los_azimuth_deg} degrees.`
+              ? `Polar sky plot for ${selectedPass.pass_id}, starting at azimuth ${selectedPass.aos_azimuth_deg} degrees, peaking at ${selectedPass.max_elevation_deg} degrees, ending at ${selectedPass.los_azimuth_deg} degrees.`
               : 'Polar sky plot awaiting satellite pass prediction.'
           }
           className="h-auto w-full max-w-[320px] font-mono"
@@ -98,16 +108,14 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
                   stroke={el === 0 ? '#3a7f9a' : '#526a81'}
                   strokeWidth={el === 0 ? 1.5 : 1}
                 />
-                {el > 0 && (
-                  <text
-                    x={cx + 4}
-                    y={cy - r - 3}
-                    fontSize="12"
-                    fill="#93a4b5"
-                  >
-                    {el}°
-                  </text>
-                )}
+                <text
+                  x={cx + 4}
+                  y={el === 0 ? cy - r + 13 : cy - r - 3}
+                  fontSize="11"
+                  fill="#93a4b5"
+                >
+                  {el}°
+                </text>
               </g>
             );
           })}
@@ -182,7 +190,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
                   <g>
                     <circle cx={p.x} cy={p.y} r={4.5} fill="#57e389" />
                     <text x={p.x + 7} y={p.y + 4} fontSize="12" fill="#57e389">
-                      AOS
+                      Start
                     </text>
                   </g>
                 );
@@ -215,7 +223,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
                   <g>
                     <circle cx={p.x} cy={p.y} r={4.5} fill="#f8fafc" />
                     <text x={p.x + 7} y={p.y - 4} fontSize="12" fill="#e8f1f8">
-                      LOS
+                      End
                     </text>
                   </g>
                 );
@@ -229,7 +237,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
               fontSize="12"
               fill="#8496a9"
             >
-              Awaiting predict_satellite_passes
+              Run a mission for sky path
             </text>
           )}
         </svg>
@@ -240,7 +248,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
           <svg width="20" height="8" aria-hidden="true">
             <line x1="0" y1="4" x2="20" y2="4" stroke="#5ad7ff" strokeWidth="3" />
           </svg>
-          Sunlit
+          Sunlit (in sunlight)
         </li>
         <li className="inline-flex items-center gap-1.5">
           <svg width="20" height="8" aria-hidden="true">
@@ -254,7 +262,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
               strokeDasharray="4 3"
             />
           </svg>
-          Eclipsed
+          Eclipsed (in shadow)
         </li>
         <li>{selectedPass ? `${Math.round(selectedPass.sunlit_fraction * 100)}%` : '—'} sunlit</li>
       </ul>
