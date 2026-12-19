@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type {
   PassesArtifact,
   PassRecord,
@@ -20,10 +20,9 @@ export function CloudDopplerSvg({
   weather,
   score,
 }: CloudDopplerSvgProps) {
-  // Collapsed by default: least-used instrument while picking optical passes;
-  // auto-expands once when a radio Doppler curve arrives so users see it immediately.
-  const [expanded, setExpanded] = useState(false);
-  const autoExpandedDopplerRef = useRef(false);
+  // Open by default, so the hourly cloud cover (and any Doppler curve) is
+  // visible without a click; Hide collapses it.
+  const [expanded, setExpanded] = useState(true);
 
   const W = 440;
   const L = 40;
@@ -88,15 +87,6 @@ export function CloudDopplerSvg({
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
-
-  useEffect(() => {
-    if (hasDoppler && !autoExpandedDopplerRef.current) {
-      autoExpandedDopplerRef.current = true;
-      setExpanded(true);
-    } else if (!hasDoppler) {
-      autoExpandedDopplerRef.current = false;
-    }
-  }, [hasDoppler]);
 
   const panelTitle =
     hasCloud && !hasDoppler

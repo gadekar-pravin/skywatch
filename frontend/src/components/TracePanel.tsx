@@ -16,10 +16,9 @@ interface TracePanelProps {
   errorMessage: string | null;
   pulsedStepId: string | null;
   onJumpToStep: (stepId: string) => void;
-  /** 'graph' shows the full-width step graph above the page grid (rendered by
-   *  App); 'steps' shows the step strip in this panel's header. */
-  view: 'steps' | 'graph';
-  onViewChange: (view: 'steps' | 'graph') => void;
+  /** Show the compact step strip in the header: on screens too narrow for the
+   *  agent flow graph that App renders beside this panel. */
+  showStepStrip: boolean;
 }
 
 const ARTIFACT_ID = /^(geo|tle|pass|wx|score|alert)_\d+$/;
@@ -44,8 +43,7 @@ export function TracePanel({
   errorMessage,
   pulsedStepId,
   onJumpToStep,
-  view,
-  onViewChange,
+  showStepStrip,
 }: TracePanelProps) {
   const statusTone =
     status === 'running'
@@ -74,28 +72,6 @@ export function TracePanel({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {steps.length > 0 && (
-              <div role="group" aria-label="Step view" className="flex">
-                {(
-                  [
-                    ['steps', 'Steps'],
-                    ['graph', 'Graph'],
-                  ] as const
-                ).map(([k, label]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={view === k}
-                    onClick={() => onViewChange(k)}
-                    className={`btn min-h-8 ${
-                      view === k ? 'border-beam bg-beam/15 text-beam' : ''
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
             {hasAnswer && (
               <a href="#mission-result" className="btn min-h-8 text-sig-final">
                 Jump to answer ↓
@@ -176,7 +152,7 @@ export function TracePanel({
           </div>
         )}
 
-        {steps.length > 0 && view === 'steps' && (
+        {steps.length > 0 && showStepStrip && (
           <nav aria-label="Steps" className="flex gap-1">
             {steps.map((s, i) => {
               const look = stepLook(s);
