@@ -25,6 +25,7 @@ import {
 import { AlertsPanel } from './components/AlertsPanel';
 import { BareLlmDiff } from './components/BareLlmDiff';
 import { CloudDopplerSvg } from './components/CloudDopplerSvg';
+import { ExplainerPage } from './components/ExplainerPage';
 import { ExportDialog } from './components/ExportDialog';
 import { GlobePanel } from './components/GlobePanel';
 import { InfoTip } from './components/InfoTip';
@@ -45,6 +46,8 @@ import type {
 // React Flow lives in its own chunk, fetched when the step graph first renders
 // (the default view, but only once a run has steps; the idle page never loads it).
 const StepGraph = lazy(() => import('./components/StepGraph'));
+
+const EXPLAINER_HASH = '#how-it-works';
 
 /** Preferred preset IDs for the static replay site's initial landing run
  *  (favoring scored runs over unscored ones, choosing the newest match first). */
@@ -114,6 +117,9 @@ export default function App() {
   const [replaySpeed, setReplaySpeed] = useState<'1x' | '2x' | 'instant'>('2x');
   const [exportOpen, setExportOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [explainerOpen, setExplainerOpen] = useState(
+    () => window.location.hash === EXPLAINER_HASH
+  );
   const [stepView, setStepView] = useState<'steps' | 'graph'>('graph');
 
   const [rules, setRules] = useState<AlertRule[]>([]);
@@ -155,6 +161,47 @@ export default function App() {
       setSavedRuns(data.runs);
     } catch {
       // ignore
+    }
+  }, []);
+
+  // Sync `#how-it-works` hash with the explainer dialog (Back/Forward safe;
+  // other hashes like `#trace-*` and `#mission-result` leave Mission Control open).
+  useEffect(() => {
+    const syncHash = () => {
+      setExplainerOpen(window.location.hash === EXPLAINER_HASH);
+    };
+    window.addEventListener('hashchange', syncHash);
+    window.addEventListener('popstate', syncHash);
+    return () => {
+      window.removeEventListener('hashchange', syncHash);
+      window.removeEventListener('popstate', syncHash);
+    };
+  }, []);
+
+  const openExplainer = useCallback(() => {
+    setExplainerOpen(true);
+    if (window.location.hash !== EXPLAINER_HASH) {
+      window.history.pushState(
+        { skywatchExplainer: true },
+        '',
+        `${window.location.pathname}${window.location.search}${EXPLAINER_HASH}`
+      );
+    }
+  }, []);
+
+  const closeExplainer = useCallback(() => {
+    setExplainerOpen(false);
+    if (window.location.hash === EXPLAINER_HASH) {
+      const st = window.history.state as { skywatchExplainer?: boolean } | null;
+      if (st?.skywatchExplainer) {
+        window.history.back();
+      } else {
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${window.location.search}`
+        );
+      }
     }
   }, []);
 
@@ -342,16 +389,22 @@ export default function App() {
   };
 
   // Static replay site: open on a strong saved preset run instead of an empty page.
+  // Defer while the `#how-it-works` explainer is open so direct links don't waste playback.
   const autoReplayStartedRef = useRef(false);
+  const featuredStaticRun = presetsLoaded
+    ? pickInitialStaticRun(savedRuns, presets)
+    : null;
   useEffect(() => {
-    if (!IS_STATIC_REPLAY || autoReplayStartedRef.current) return;
+    if (!IS_STATIC_REPLAY || autoReplayStartedRef.current || explainerOpen) {
+      return;
+    }
     if (!presetsLoaded || savedRuns.length === 0) return;
     const initialRun = pickInitialStaticRun(savedRuns, presets);
     if (!initialRun) return;
     autoReplayStartedRef.current = true;
     void handleReplayRun(initialRun.run_id);
     // handleReplayRun is recreated each render; the ref keeps this to one call.
-  }, [savedRuns, presets, presetsLoaded]);
+  }, [savedRuns, presets, presetsLoaded, explainerOpen]);
 
   const selectedPass =
     state.passes && state.selectedPassId
@@ -576,6 +629,15 @@ export default function App() {
           >
             Export grading bundle
           </button>
+
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={openExplainer}
+            className="btn border-beam/60 text-beam"
+          >
+            How it works
+          </button>
         </div>
       </header>
 
@@ -707,7 +769,14 @@ export default function App() {
               </>
             )}{' '}
             Pick another recording from{' '}
-            <span className="text-body">Replay saved run…</span> above.
+            <span className="text-body">Replay saved run…</span> above.{' '}
+            <button
+              type="button"
+              onClick={openExplainer}
+              className="cursor-pointer font-medium text-beam underline underline-offset-2 hover:text-white"
+            >
+              How it works →
+            </button>
           </p>
         ) : isReplay && runStartedAt ? (
           <p className="mt-2 text-xs text-mute">
@@ -737,9 +806,13 @@ export default function App() {
               <h2 id="h-onboarding" className="hud-title text-beam">
                 How SkyWatch Works
               </h2>
-              <span className="text-xs text-mute">
-                Python ReAct agent + live orbital &amp; weather tools
-              </span>
+              <button
+                type="button"
+                onClick={openExplainer}
+                className="cursor-pointer font-mono text-xs text-beam underline underline-offset-2 hover:text-white"
+              >
+                How the Python agent works →
+              </button>
             </div>
             <p className="mt-1.5 text-[13px] leading-relaxed text-body">
               SkyWatch shows how a Python AI agent uses tools to predict
@@ -939,6 +1012,29 @@ export default function App() {
         open={exportOpen}
         runId={state.runId}
         onClose={() => setExportOpen(false)}
+      />
+
+      <ExplainerPage
+        open={explainerOpen}
+        onClose={closeExplainer}
+        isStaticReplay={IS_STATIC_REPLAY}
+        isRunning={isRunning}
+        presets={presets}
+        presetsLoaded={presetsLoaded}
+        savedRuns={savedRuns}
+        featuredReplayRun={featuredStaticRun}
+        onRunPreset={(preset) => {
+          closeExplainer();
+          setPromptInput(preset.prompt);
+          setActivePresetId(preset.preset_id);
+          void handleStartMission(preset.prompt, preset.preset_id);
+        }}
+        onWatchReplay={(runId) => {
+          // Consume initial auto-replay before closing so the chosen recording sticks.
+          autoReplayStartedRef.current = true;
+          closeExplainer();
+          void handleReplayRun(runId);
+        }}
       />
     </div>
   );
