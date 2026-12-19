@@ -464,25 +464,40 @@ export default function App() {
       setRunStartedAt(run.started_at);
       setEditingPrompt(false);
 
+      // 1x plays each event at its recorded offset from the start of the
+      // run, so a replay takes as long as the live run did; 2x at half.
+      // Recorded timestamps are whole seconds, so each readable step also
+      // holds for a short minimum; that time comes out of the next recorded
+      // gap rather than adding to the total.
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const delayMs =
-        replaySpeed === 'instant' || reduced
-          ? 0
-          : replaySpeed === '2x'
-            ? 240
-            : 520;
+      const instant = replaySpeed === 'instant' || reduced;
+      const rate = replaySpeed === '2x' ? 2 : 1;
+      const minStepMs = replaySpeed === '2x' ? 240 : 520;
+      const firstTs = Date.parse(events[0]?.ts ?? '');
+      const playStart = performance.now();
+      let holdUntil = playStart;
 
       for (const ev of events) {
+        if (!instant) {
+          const offsetMs = (Date.parse(ev.ts) - firstTs) / rate;
+          const dueAt = Math.max(
+            Number.isFinite(offsetMs) ? playStart + offsetMs : 0,
+            holdUntil
+          );
+          const waitMs = dueAt - performance.now();
+          if (waitMs > 0) {
+            await new Promise((r) => window.setTimeout(r, waitMs));
+          }
+        }
         if (myToken !== sessionTokenRef.current) return;
         dispatch({ type: 'SSE_EVENT', event: ev });
         if (
-          delayMs > 0 &&
-          (ev.type === 'thought' ||
-            ev.type === 'tool_result' ||
-            ev.type === 'tool_error' ||
-            ev.type === 'final_answer')
+          ev.type === 'thought' ||
+          ev.type === 'tool_result' ||
+          ev.type === 'tool_error' ||
+          ev.type === 'final_answer'
         ) {
-          await new Promise((r) => window.setTimeout(r, delayMs));
+          holdUntil = performance.now() + minStepMs;
         }
       }
       if (myToken === sessionTokenRef.current) {
