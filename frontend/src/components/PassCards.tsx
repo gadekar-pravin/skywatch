@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { PassesArtifact, ScoreArtifact, WeatherArtifact } from '../types';
 
 interface PassCardsProps {
@@ -15,6 +16,8 @@ export function PassCards({
   selectedPassId,
   onSelectPass,
 }: PassCardsProps) {
+  const [showAll, setShowAll] = useState(false);
+
   if (!passes || passes.passes.length === 0) {
     return (
       <section aria-labelledby="h-passes" className="space-y-2">
@@ -42,22 +45,36 @@ export function PassCards({
     return ra - rb;
   });
 
+  const visiblePasses = showAll ? ordered : ordered.slice(0, 6);
+
   return (
     <section aria-labelledby="h-passes" className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="h-passes" className="text-sm font-semibold text-slate-200">
           Predicted &amp; Ranked Passes ({passes.passes.length})
         </h2>
-        {score && (
-          <span className="text-xs text-slate-400">
-            {score.mode === 'radio' ? 'Radio mode' : 'Optical mode'} ·{' '}
-            {score.qualifying}/{score.analysed} qualified
-          </span>
-        )}
+        <div className="flex items-center gap-2 text-xs text-slate-400">
+          {score && (
+            <span>
+              {score.mode === 'radio' ? 'Radio mode' : 'Optical mode'} ·{' '}
+              {score.qualifying}/{score.analysed} qualified
+            </span>
+          )}
+          {ordered.length > 6 && (
+            <button
+              type="button"
+              aria-expanded={showAll}
+              onClick={() => setShowAll((prev) => !prev)}
+              className="cursor-pointer rounded border border-slate-700 px-1.5 py-0.5 text-xs text-slate-300 hover:border-sky-400 hover:text-sky-200"
+            >
+              {showAll ? 'Show top 6' : `Show all (${ordered.length})`}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {ordered.slice(0, 6).map((p) => {
+        {visiblePasses.map((p) => {
           const st = statuses[p.pass_id];
           const wx = wxByPass.get(p.pass_id);
           const isSelected = p.pass_id === selectedPassId;
@@ -108,7 +125,7 @@ export function PassCards({
                   ? ` · ${wx.cloud_cover_pct.toFixed(0)}% cloud`
                   : ''}
               </div>
-              {st?.reason && (
+              {st?.reason && score?.mode !== 'radio' && (
                 <div className="mt-1 line-clamp-1 text-xs text-slate-400">
                   {st.reason}
                 </div>

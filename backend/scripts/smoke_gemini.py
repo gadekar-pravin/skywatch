@@ -1,4 +1,4 @@
-"""Phase 1 smoke test for GEMINI_MODEL (default: gemini-helium) in JSON mode.
+"""Phase 1 smoke test for GEMINI_MODEL (default: gemini-3.8-flash) in JSON mode.
 
 Usage:
     cd backend

@@ -485,6 +485,7 @@ export default function App() {
           />
 
           <PassCards
+            key={state.runId ?? 'idle'}
             passes={state.passes}
             weather={state.weather}
             score={state.score}

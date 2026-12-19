@@ -144,7 +144,7 @@ export function AlertsPanel({
                   <span className="font-mono text-slate-200">{r.rule_type}</span>
                   <span className="text-slate-400">({r.channel})</span>
                 </div>
-                <p className="mt-1 truncate text-slate-400">
+                <p className="mt-1 break-words leading-snug text-slate-400">
                   {r.rule_type === 'pass_countdown'
                     ? `${String(r.config.satellite_name ?? '')} · T-${String(r.config.lead_minutes ?? '')}m · ${String(r.config.fires_at_local ?? '')}`
                     : r.rule_type === 'kp_threshold'
@@ -255,7 +255,7 @@ export function AlertsPanel({
           <p className="text-xs font-medium text-slate-400">Recent alert log</p>
           <ol className="max-h-28 space-y-1 overflow-y-auto font-mono text-xs text-slate-400">
             {deliveries.slice(0, 6).map((d) => (
-              <li key={d.dedupe_key} className="truncate">
+              <li key={d.dedupe_key} className="break-words leading-snug">
                 <span className={d.simulated ? 'text-amber-300' : 'text-emerald-300'}>
                   [{d.simulated ? 'SIM' : d.status.toUpperCase()}]
                 </span>{' '}

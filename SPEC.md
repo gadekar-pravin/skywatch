@@ -1,6 +1,6 @@
 # SkyWatch Mission Control: Specification
 
-Status: v2, audited (Advisors Round 3 applied) and ready for implementation. Target repo: `/Users/pravingadekar/Documents/TSAI/EAG-V4/Assignment-03/skywatch`.
+Status: v2, audited and implemented in the `skywatch` repository.
 Approved UI reference: `skywatch-mockup.html` (interactive mockup, illustrative data).
 
 ## 1. Overview and rubric mapping
@@ -48,7 +48,7 @@ flowchart LR
     UI_Trace["Trace timeline"]
   end
   subgraph API["FastAPI: REST and SSE"]
-    Loop["ReAct agent loop (google-genai, gemini-helium)"]
+    Loop["ReAct agent loop (google-genai, gemini-3.8-flash)"]
     Bare["Bare LLM runner (no tools)"]
     Reg["Tool registry (6 Pydantic tools)"]
     Watch["Background asyncio watcher"]
@@ -111,7 +111,7 @@ Frontend components: `GlobePanel`, `SkyDomeSvg`, `CloudDopplerSvg`, `PassCards`,
 
 ### Upgrades over the reference loop
 
-Reference: [10_full_agent.py](file:///Users/pravingadekar/Documents/TSAI/EAG-V4/Assignment-03/s3_code/10_full_agent.py).
+Reference: course starter script `10_full_agent.py`.
 
 | Reference behaviour | SkyWatch |
 |---|---|
@@ -128,8 +128,8 @@ Reference: [10_full_agent.py](file:///Users/pravingadekar/Documents/TSAI/EAG-V4/
 ### LLM configuration
 
 - SDK: `google-genai`, async (`client.aio.models.generate_content`).
-- Model: `GEMINI_MODEL=gemini-helium` from `.env`.
-  - **Unverified:** the ID came from one web search. Phase 1 must run a smoke test against the user's AI Studio key. Fallback: set another model in `.env` (for example `gemini-2.5-flash`).
+- Model: `GEMINI_MODEL=gemini-3.8-flash` by default from `.env` (selectable per run in the UI alongside `gemini-helium`).
+  - **Verified:** Both `gemini-3.8-flash` and `gemini-helium` were benchmarked live against the 4 presets (`backend/scripts/compare_models.py`). `gemini-3.8-flash` completed 4/4 presets with 0 format errors (~107 s total) vs. `gemini-helium` (~358 s total, 2 format errors).
 - Config: `response_mime_type="application/json"`, `temperature=0.1`, **no `response_schema`**.
   - Reason (advisor guidance, unverified against this model): an open `tool_arguments` object fits provider schemas poorly, and schema mode may reorder keys so `answer` precedes `thought`. If the smoke test shows schema mode works and keeps key order, it may be adopted.
 - `system_instruction` includes the tool catalogue, the two envelopes, rules, and the current UTC time (ISO 8601).
@@ -427,12 +427,12 @@ Save at least one verified live run to `logs/` before recording as a labelled re
 
 ### Live checks (need the user's key)
 
-1. `gemini-helium` smoke test: one tool call with nested arguments and one final answer, in JSON mode, no schema. Record whether schema mode would also work.
+1. Model smoke test & live benchmark: `backend/scripts/smoke_gemini.py` and `backend/scripts/compare_models.py` confirmed JSON mode without `response_schema` works reliably on `gemini-3.8-flash` (default) and `gemini-helium`.
 2. End to end run of each preset, then export and inspect the bundle.
 
 ### Frontend checks
 
-`tsc --noEmit`, `npm run build`, and a browser check of the layout, globe, sky dome, trace streaming and replay. Not yet run (no frontend exists).
+`npm run typecheck`, `npm run build`, and a live browser check of the layout, 3D globe, sky dome, cloud/Doppler chart, trace streaming, alerts, export dialog, and replay.
 
 ## 10. Phased plan
 
@@ -443,9 +443,9 @@ Save at least one verified live run to `logs/` before recording as a labelled re
 | 3 | React frontend, globe, SVG panels, trace, alerts, export dialog | Matches the mockup, builds cleanly |
 | 4 | Live end-to-end runs, saved logs, README tool matrix, polish | All four presets run live, logs committed |
 
-## 11. Open items
+## 11. Resolved items
 
-- Confirm `gemini-helium` against the AI Studio key (Phase 1).
-- Choose an Earth texture (size under about 400 KB, licence noted in README).
-- Decide whether to publish the repo with `logs/` containing real locations (default: Pune only).
-- Scoring weights are placeholders until tuned on real passes.
+- Confirmed `gemini-3.8-flash` (default) and `gemini-helium` live against the AI Studio key (`backend/scripts/compare_models.py`).
+- Bundled NASA Earth Observatory Black Marble night texture at `frontend/public/textures/earth-night.jpg` (236 KB, public domain, attributed in `README.md`).
+- Committed `logs/` contain Pune-only preset runs with all secrets/topics scrubbed.
+- Scoring weights are defined as named constants in `backend/app/tools/scoring.py` and documented in `README.md`.
