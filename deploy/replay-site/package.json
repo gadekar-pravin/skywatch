@@ -1,0 +1,9 @@
+{
+  "name": "skywatch-replay",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare deploy settings for the read-only SkyWatch replay site (frontend/dist-replay).",
+  "devDependencies": {
+    "cf": "^1.2.0"
+  }
+}

@@ -4,7 +4,7 @@ An agentic AI satellite observation planner built with a multi-step ReAct JSON l
 
 Built for TSAI EAG-V4 Assignment 3. See [`SPEC.md`](SPEC.md) for the full technical specification.
 
-**Live replay site:** <https://skywatch-replay.pbgadekar.workers.dev> plays back the saved agent runs step by step (reasoning chain, tool calls and results, final answer, passes, globe and sky dome). It is read-only: it needs no backend or API key, so new missions, alerts and the live ISS ticker are off. See [Publish the replay site](#4-optional-publish-the-read-only-replay-site) to update it.
+**Live replay site:** <https://skywatch.pravingadekar.com> plays back the saved agent runs step by step (reasoning chain, tool calls and results, final answer, passes, globe and sky dome). It is read-only: it needs no backend or API key, so new missions, alerts and the live ISS ticker are off. See [Publish the replay site](#4-optional-publish-the-read-only-replay-site) to update it.
 
 ## Why a Bare LLM Cannot Do This Alone
 
@@ -105,7 +105,7 @@ Open `http://127.0.0.1:5173` in your browser.
 
 ### 4. Optional: publish the read-only replay site
 
-The live replay site (<https://skywatch-replay.pbgadekar.workers.dev>) is a static build of the frontend plus the saved runs as JSON files. It is deployed as an assets-only Cloudflare Worker named `skywatch-replay`.
+The live replay site (<https://skywatch.pravingadekar.com>) is a static build of the frontend plus the saved runs as JSON files. It is deployed as an assets-only Cloudflare Worker named `skywatch-replay`, which is also reachable at <https://skywatch-replay.pbgadekar.workers.dev>.
 
 **Build it.** From the repo root, with the backend running on `127.0.0.1:8000` (the export reads the saved runs through its API):
 
@@ -116,16 +116,17 @@ The live replay site (<https://skywatch-replay.pbgadekar.workers.dev>) is a stat
 
 `build:replay` builds the UI with `VITE_STATIC_REPLAY=1` into `frontend/dist-replay/`. The export script then copies every saved run (replay events and grading exports) into `frontend/dist-replay/data/`. It deletes that folder and exits with an error if the Gemini key, Discord webhook or ntfy topic appears in any file.
 
-**Deploy it** with the Cloudflare CLI ([`cf`](https://developers.cloudflare.com/cf/), needs Node.js). `cf` names the Worker after the folder it deploys, so deploy from a copy named `skywatch-replay`:
+**Deploy it** with the Cloudflare CLI ([`cf`](https://developers.cloudflare.com/cf/), needs Node.js). The Worker name, the `skywatch.pravingadekar.com` custom domain and the `workers.dev` URL are set in [`deploy/replay-site/cloudflare.config.ts`](deploy/replay-site/cloudflare.config.ts):
 
 ```bash
-cf auth login                       # once; check with: cf auth whoami
-STAGE="$(mktemp -d)/skywatch-replay"
-cp -R frontend/dist-replay "$STAGE"
-cd "$STAGE"
-cf deploy . --dry-run               # checks the upload without publishing
-cf deploy .
+cd deploy/replay-site
+npm install                                       # once: installs cf for the config file
+npx cf auth login                                 # once; check with: npx cf auth whoami
+npx cf deploy ../../frontend/dist-replay --dry-run  # checks the upload without publishing
+npx cf deploy ../../frontend/dist-replay
 ```
+
+On the first deploy Cloudflare creates the DNS record and HTTPS certificate for the custom domain; the domain's zone must be in the same Cloudflare account.
 
 The site is public to anyone with the link. To publish new runs, repeat both steps: the URL stays the same. `frontend/dist-replay/` is any static site, so it can also be uploaded to another static host (Netlify, GitHub Pages and similar) as is.
 

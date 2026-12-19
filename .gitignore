@@ -28,3 +28,7 @@ design-handoff/
 
 # New run logs (committed grading runs stay tracked)
 logs/
+
+# Replay-site deploy tooling
+deploy/replay-site/node_modules/
+deploy/replay-site/.cloudflare/
