@@ -829,17 +829,17 @@ export default function App() {
               SkyWatch is a Python AI agent that answers sky-watching questions,
               like when the ISS will pass overhead and whether the sky will be
               clear, by calling live orbit and weather tools. This page replays
-              recorded runs step by step.
+              recorded runs step by step. New here?{' '}
+              <button
+                type="button"
+                onClick={openExplainer}
+                className="font-semibold text-beam underline decoration-beam/50 underline-offset-2 hover:text-white"
+              >
+                See how the agent works →
+              </button>
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={openExplainer}
-              className="btn btn-primary font-display text-sm uppercase tracking-[0.16em]"
-            >
-              How it works →
-            </button>
             <button
               type="button"
               aria-label="Close intro"
