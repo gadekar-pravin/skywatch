@@ -1,0 +1,349 @@
+/* How It Works visuals. Every element has its finished look without these
+   animations; motion only runs with prefers-reduced-motion: no-preference,
+   and a visual root with data-run="false" (off screen, tab hidden, or the
+   reader pressed Pause) holds every animation inside it. */
+
+.xp-vis[data-run="false"] *,
+.xp-vis[data-run="false"] *::before,
+.xp-vis[data-run="false"] *::after {
+  animation-play-state: paused !important;
+}
+
+/* Rotations and fades inside responsive SVGs: rotate about a point given in
+   viewBox units (set per element with transform-origin). */
+.xp-vis svg .xp-rot {
+  transform-box: view-box;
+}
+
+.xp-fade {
+  transition: opacity 0.9s ease;
+}
+.xp-swap {
+  transition:
+    opacity 0.6s ease,
+    color 0.6s ease,
+    border-color 0.6s ease,
+    background-color 0.6s ease,
+    fill 0.6s ease,
+    stroke 0.6s ease;
+}
+.xp-turn {
+  transition: transform 2.2s cubic-bezier(0.55, 0, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Stars and glints */
+  .xp-twinkle {
+    animation: xp-twinkle 5s ease-in-out infinite;
+  }
+  /* A satellite crossing the sky once per step (restarted by React key) */
+  .xp-pass {
+    animation: xp-pass var(--xp-pass-ms, 3000ms) cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
+  }
+  /* Sun rays drifting to the right */
+  .xp-rays {
+    animation: xp-dash 2.4s linear infinite;
+  }
+  /* Marching dashes on an active connector */
+  .xp-march {
+    animation: xp-dash 1.2s linear infinite;
+  }
+  /* A pulse that circles the agent loop once per step */
+  .xp-lap {
+    animation: xp-spin var(--xp-lap-ms, 2400ms) linear both;
+  }
+  /* A station lighting up as the pulse passes it */
+  .xp-hit {
+    animation: xp-hit var(--xp-lap-ms, 2400ms) ease-out both;
+  }
+  /* A path drawing itself in (pathLength="100") */
+  .xp-draw {
+    animation: xp-draw 1.4s ease-out both;
+  }
+  /* Slow breathing glow */
+  .xp-breathe {
+    animation: xp-breathe 3.2s ease-in-out infinite;
+  }
+  /* Expanding ring (alert bell, radar ping) */
+  .xp-ping {
+    animation: xp-ping 2.6s ease-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* Radar sweep and orbit spinners */
+  .xp-spin {
+    animation: xp-spin 6s linear infinite;
+  }
+  .xp-spin-slow {
+    animation: xp-spin 16s linear infinite;
+  }
+  /* New item entering a tray */
+  .xp-enter {
+    animation: xp-enter 0.6s ease-out both;
+  }
+  /* Highlight walking along a row of nodes (delay set per node) */
+  .xp-walk {
+    animation: xp-walk 6s ease-in-out infinite;
+  }
+  /* Instruments in the six tool cards animate only while their card is active */
+  .xp-tool[data-active="true"] .xp-act-bob {
+    animation: xp-bob 1.6s ease-in-out infinite;
+  }
+  .xp-tool[data-active="true"] .xp-act-grow {
+    animation: xp-grow 1.6s ease-out both;
+    transform-box: fill-box;
+    transform-origin: bottom;
+  }
+  .xp-tool[data-active="true"] .xp-act-lock {
+    animation: xp-lock 1.6s ease-out both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .xp-tool[data-active="true"] .xp-act-spin {
+    animation: xp-spin 2.6s linear infinite;
+  }
+  .xp-tool[data-active="true"] .xp-act-draw {
+    animation: xp-draw 1.6s ease-out both;
+  }
+  .xp-tool[data-active="true"] .xp-act-ping {
+    animation: xp-ping 1.6s ease-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .xp-tool[data-active="true"] .xp-act-sort {
+    animation: xp-sort 2.4s ease-in-out both;
+  }
+  /* Preset glyphs */
+  .xp-glyph-draw {
+    animation: xp-draw-loop 5s ease-in-out infinite;
+  }
+}
+
+@keyframes xp-twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes xp-pass {
+  from {
+    transform: rotate(-54deg);
+  }
+  to {
+    transform: rotate(54deg);
+  }
+}
+@keyframes xp-dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+@keyframes xp-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes xp-hit {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes xp-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes xp-draw-loop {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  45%,
+  80% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes xp-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes xp-ping {
+  from {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes xp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes xp-walk {
+  0%,
+  30%,
+  100% {
+    border-color: var(--color-line);
+    box-shadow: none;
+  }
+  10%,
+  20% {
+    border-color: var(--color-beam);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-beam) 35%, transparent),
+      0 0 18px color-mix(in srgb, var(--color-beam) 22%, transparent);
+  }
+}
+@keyframes xp-bob {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes xp-grow {
+  from {
+    transform: scaleY(0.15);
+  }
+}
+@keyframes xp-lock {
+  from {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+@keyframes xp-sort {
+  0%,
+  20% {
+    transform: translate(var(--xp-from-x, 0px), var(--xp-from-y, 0px));
+  }
+  70%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-vis *,
+  .xp-vis *::before,
+  .xp-vis *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Code panels: a lit line gets a beam bar and tint. Lines lit by the
+   visual's step use data-on; lines lit in time with a CSS-driven visual use
+   the .xp-line-* animations below. */
+.xp-line {
+  border-left-color: transparent;
+}
+.xp-line .xp-comment {
+  color: var(--color-sig-fix);
+}
+.xp-line[data-on="true"] {
+  border-left-color: var(--color-beam);
+  background-color: color-mix(in srgb, var(--color-beam) 14%, transparent);
+}
+.xp-line[data-on="true"] .xp-comment {
+  color: var(--color-white);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .xp-line {
+    transition:
+      background-color 0.35s ease,
+      border-color 0.35s ease;
+  }
+  /* Lit for one third of a lap: a = think, b = act, c = read */
+  .xp-line-a {
+    animation: xp-line-a var(--xp-lap-ms, 2400ms) linear both;
+  }
+  .xp-line-b {
+    animation: xp-line-b var(--xp-lap-ms, 2400ms) linear both;
+  }
+  .xp-line-c {
+    animation: xp-line-c var(--xp-lap-ms, 2400ms) linear both;
+  }
+  /* Lit in step with .xp-walk (6 s cycle, delay picks the slot) */
+  .xp-line-walk {
+    animation: xp-line-walk 6s ease-in-out infinite;
+  }
+}
+
+@keyframes xp-line-a {
+  0%,
+  32% {
+    border-left-color: var(--color-beam);
+    background-color: color-mix(in srgb, var(--color-beam) 14%, transparent);
+  }
+  34%,
+  100% {
+    border-left-color: transparent;
+    background-color: transparent;
+  }
+}
+@keyframes xp-line-b {
+  0%,
+  32%,
+  67%,
+  100% {
+    border-left-color: transparent;
+    background-color: transparent;
+  }
+  34%,
+  65% {
+    border-left-color: var(--color-beam);
+    background-color: color-mix(in srgb, var(--color-beam) 14%, transparent);
+  }
+}
+@keyframes xp-line-c {
+  0%,
+  65% {
+    border-left-color: transparent;
+    background-color: transparent;
+  }
+  67%,
+  100% {
+    border-left-color: var(--color-beam);
+    background-color: color-mix(in srgb, var(--color-beam) 14%, transparent);
+  }
+}
+@keyframes xp-line-walk {
+  0%,
+  30%,
+  100% {
+    border-left-color: transparent;
+    background-color: transparent;
+  }
+  8%,
+  24% {
+    border-left-color: var(--color-sig-fix);
+    background-color: color-mix(in srgb, var(--color-sig-fix) 14%, transparent);
+  }
+}
+
+/* Paused or off screen: finish any turn or fade at once, so the still
+   frame is consistent with its labels. */
+.xp-vis[data-run="false"] .xp-turn,
+.xp-vis[data-run="false"] .xp-swap,
+.xp-vis[data-run="false"] .xp-fade,
+.xp-vis[data-run="false"] .xp-line {
+  transition: none !important;
+}
