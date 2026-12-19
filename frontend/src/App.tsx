@@ -222,14 +222,15 @@ export default function App() {
     };
   }, []);
 
-  // Feed the header live strip from the 1 Hz monitor stream. Without updates
-  // for 15 s it shows STALE on its own.
+  // Feed the header strip from the 1 Hz monitor stream. Without updates for
+  // 15 s it shows STALE on its own.
   useEffect(() => {
     if (!livePos) return;
     brandRef.current?.update({
       lat: livePos.latitude,
       lon: livePos.longitude,
       altKm: livePos.altitude_km,
+      epoch: livePos.tle_epoch_utc,
     });
   }, [livePos]);
 
@@ -484,26 +485,9 @@ export default function App() {
             title={
               IS_STATIC_REPLAY
                 ? undefined
-                : 'Live position of the tracked satellite, updated every second. STALE means no update for 15 s.'
+                : 'Position of the tracked satellite, calculated every second from its orbit data (TLE). STALE means no update for 15 s.'
             }
           />
-          {!IS_STATIC_REPLAY && (
-            <label className="inline-flex items-center gap-2">
-              <span className="lbl">Model</span>
-              <select
-                value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value)}
-                disabled={isRunning}
-                className="select text-beam"
-              >
-                {models.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <span className="inline-flex items-center gap-2">
             <span className="lbl">Space Weather (Kp)</span>
             <InfoTip label="Space Weather (Kp)">
@@ -548,6 +532,24 @@ export default function App() {
               LIVE
             </span>
           ) : null}
+
+          {!IS_STATIC_REPLAY && (
+            <label className="inline-flex items-center gap-2">
+              <span className="lbl">Model</span>
+              <select
+                value={selectedModel}
+                onChange={(e) => setSelectedModel(e.target.value)}
+                disabled={isRunning}
+                className="select text-beam"
+              >
+                {models.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           {savedRuns.length > 0 && (
             <div className="flex items-center gap-2">

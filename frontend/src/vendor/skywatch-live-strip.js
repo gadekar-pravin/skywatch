@@ -2,7 +2,7 @@
  * SkyWatch header live strip — framework-agnostic Web Components.
  *
  *   <skywatch-brand-live>  orbiting logo + "skywatch / MISSION CONTROL"
- *                          + LIVE ping + mini ground track + position readout
+ *                          + TRACKING ping + mini ground track + position readout
  *   <skywatch-utc-clock>   UTC clock, ticks every second
  *
  * Works in plain HTML, React, Vue, Svelte, etc. Load this file once
@@ -11,15 +11,21 @@
  * DATA
  *   By default the strip waits for real data. Push positions with:
  *     document.querySelector('skywatch-brand-live')
- *       .update({ lat: 14.83, lon: 134.43, altKm: 416.9 });
+ *       .update({ lat: 14.83, lon: 134.43, altKm: 416.9,
+ *                 epoch: '2026-12-19T03:01:34Z' });
  *   lat/lon in decimal degrees (N/E positive), altKm in kilometres.
+ *   epoch (optional) is the TLE epoch the position was calculated from.
+ *   The readout then shows its age ("TLE 11 h old"), amber after 3 days.
+ *
+ *   The badge reads TRACKING, not LIVE: positions are calculated from
+ *   orbit data (a TLE), not received from the satellite.
  *
  *   If no update arrives within `stale-after` seconds (default 15), the
- *   LIVE badge turns grey and reads STALE, so the UI never claims to be
- *   live when it is not.
+ *   badge turns grey and reads STALE, so the UI never claims to be
+ *   tracking when it is not.
  *
  *   Add the `simulate` attribute for a demo: positions come from a rough
- *   formula (NOT the real ISS) and the badge reads SIM instead of LIVE.
+ *   formula (NOT the real ISS) and the badge reads SIM instead of TRACKING.
  *
  * ATTRIBUTES (skywatch-brand-live)
  *   satellite    label in the readout             default "ISS"
@@ -58,6 +64,16 @@
 
   const isFiniteNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
+  const AGED_MS = 3 * 86400000; // TLE older than this: accuracy is noticeably worse
+
+  /** "45 min", "11 h", "4 d". */
+  function fmtAge(ms) {
+    const min = Math.max(0, Math.floor(ms / 60000));
+    if (min < 60) return `${min} min`;
+    const h = Math.floor(min / 60);
+    return h < 48 ? `${h} h` : `${Math.floor(h / 24)} d`;
+  }
+
   /** Demo-only position. Rough ISS-like motion; not a real propagation. */
   function simulatedPosition(nowMs) {
     const t = nowMs / 1000;
@@ -80,6 +96,7 @@
       --sw-orbit: #5E7F86;
       --sw-moon: #FDF6E3;
       --sw-stale: #839496;
+      --sw-warn: #E8803E;
       --sw-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       display: inline-flex;
       align-items: center;
@@ -148,6 +165,8 @@
 
     .readout { font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .readout b { font-weight: 400; color: var(--sw-text-hi); }
+    .age { cursor: help; }
+    .age.aged { color: var(--sw-warn); }
 
     @supports not (offset-path: path('M 0 0')) { .moon, .sat { display: none; } }
     @media (prefers-reduced-motion: reduce) {
@@ -160,6 +179,8 @@
       .track { display: none; }
       :host { max-width: 100%; flex-wrap: wrap; row-gap: 6px; }
       .live { flex-wrap: wrap; row-gap: 4px; margin-left: 0; padding-left: 0; border-left: 0; }
+      .readout { white-space: normal; }
+      .pos, .age { white-space: nowrap; }
     }
   `;
 
@@ -175,7 +196,7 @@
       <div class="name"><strong>skywatch</strong><span>mission control</span></div>
     </div>
     <div class="live">
-      <span class="badge"><span class="dot" aria-hidden="true"></span><span class="badge-text">LIVE</span></span>
+      <span class="badge"><span class="dot" aria-hidden="true"></span><span class="badge-text">TRACKING</span></span>
       <div class="track" aria-hidden="true">
         <svg width="132" height="28" viewBox="0 0 132 28">
           <line x1="0" y1="14" x2="132" y2="14" stroke="var(--sw-equator)" stroke-dasharray="2 3"></line>
@@ -185,7 +206,7 @@
         </svg>
         <div class="sat"></div>
       </div>
-      <span class="readout"><b class="sat-name">ISS</b> <span class="pos">— waiting for data</span></span>
+      <span class="readout"><b class="sat-name">ISS</b> <span class="pos">— waiting for data</span><span class="age"></span></span>
     </div>
   `;
 
@@ -200,7 +221,9 @@
         badgeText: this._root.querySelector('.badge-text'),
         satName: this._root.querySelector('.sat-name'),
         pos: this._root.querySelector('.pos'),
+        age: this._root.querySelector('.age'),
       };
+      this._epochMs = null;
       this._timer = null;
       this._lastUpdateMs = 0;
       this._hasData = false;
@@ -222,6 +245,8 @@
       if (name === 'satellite') this._syncName();
       if (name === 'simulate' && this.isConnected) {
         this._hasData = false;
+        this._epochMs = null;
+        this._renderAge();
         this._setState(this.hasAttribute('simulate') ? 'sim' : 'waiting');
         this._tick();
       }
@@ -238,10 +263,13 @@
         return;
       }
       if (this.hasAttribute('simulate')) return; // demo mode ignores real data
+      const epochMs = pos.epoch == null ? NaN : new Date(pos.epoch).getTime();
+      this._epochMs = Number.isFinite(epochMs) ? epochMs : null;
       this._render(pos);
+      this._renderAge();
       this._lastUpdateMs = Date.now();
       this._hasData = true;
-      this._setState('live');
+      this._setState('tracking');
     }
 
     get staleAfterMs() {
@@ -257,6 +285,24 @@
       if (this._hasData && Date.now() - this._lastUpdateMs > this.staleAfterMs) {
         this._setState('stale');
       }
+      this._renderAge();
+    }
+
+    _renderAge() {
+      const el = this._els.age;
+      if (this._epochMs === null || this.hasAttribute('simulate')) {
+        el.textContent = '';
+        el.removeAttribute('title');
+        el.classList.remove('aged');
+        return;
+      }
+      const ageMs = Date.now() - this._epochMs;
+      const epoch = new Date(this._epochMs).toISOString().slice(0, 16).replace('T', ' ');
+      el.textContent = ` · TLE ${fmtAge(ageMs)} old`;
+      el.classList.toggle('aged', ageMs > AGED_MS);
+      el.title = `Orbit data (TLE) epoch ${epoch} UTC. Positions are calculated from it; `
+        + (ageMs > AGED_MS ? 'it is over 3 days old, so expect errors of many km.'
+                           : 'accuracy drops as it ages.');
     }
 
     _render({ lat, lon, altKm }) {
@@ -269,9 +315,9 @@
 
     _setState(state) {
       if (this.dataset.state === state) return;
-      this.dataset.state = state; // live | stale | waiting | sim
+      this.dataset.state = state; // tracking | stale | waiting | sim
       this._els.badgeText.textContent =
-        state === 'sim' ? 'SIM' : state === 'stale' ? 'STALE' : state === 'waiting' ? 'WAIT' : 'LIVE';
+        state === 'sim' ? 'SIM' : state === 'stale' ? 'STALE' : state === 'waiting' ? 'WAIT' : 'TRACKING';
     }
   }
 

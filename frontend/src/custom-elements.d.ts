@@ -2,8 +2,14 @@
 import type { DetailedHTMLProps, HTMLAttributes } from 'react';
 
 export interface SkywatchBrandLiveElement extends HTMLElement {
-  /** Push a position: degrees (N/E positive) and kilometres. */
-  update(pos: { lat: number; lon: number; altKm: number }): void;
+  /** Push a position: degrees (N/E positive) and kilometres, plus the
+   *  epoch of the TLE it was calculated from (shown as the data's age). */
+  update(pos: {
+    lat: number;
+    lon: number;
+    altKm: number;
+    epoch?: string | null;
+  }): void;
 }
 
 type ElementProps<E extends HTMLElement, Attrs = object> = DetailedHTMLProps<

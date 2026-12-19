@@ -301,7 +301,7 @@ Rules for all tools:
 | `POST /api/alerts/simulate` | Fires a clearly labelled simulated in-app alert (`sim:<alert_id>:<uuid>`); never pushes externally |
 | `POST /api/alerts/test-push` | Sends one explicit user-triggered test message to the configured destination |
 | `GET/PUT /api/settings/notifications` | Read/update validated `ntfy` topic slug; reports `discord_configured: bool` from `.env` (never returns webhook URL) |
-| `GET /api/monitor/stream` | SSE: 1 Hz live satellite position (most recently queried satellite, defaulting to ISS #25544 from cache/fallback), `alert_triggered`, `kp_update` |
+| `GET /api/monitor/stream` | SSE: 1 Hz live satellite position (most recently queried satellite, defaulting to ISS #25544 from cache/fallback; includes `tle_epoch_utc`, the epoch of the TLE it was propagated from, or null), `alert_triggered`, `kp_update` |
 | `GET /api/health` | Liveness |
 
 ### SSE event contract

@@ -121,16 +121,24 @@ class BackgroundWatcher:
             await asyncio.gather(*self._tasks, return_exceptions=True)
         self._tasks.clear()
 
+    def _tracked_position(self) -> dict[str, Any] | None:
+        """Current position of the tracked satellite, with the TLE epoch so the
+        UI can show how old the orbit data behind it is."""
+        tle = self._tracked_tle
+        if tle is None:
+            return None
+        pos = get_live_position(tle["name"], tle["line1"], tle["line2"])
+        pos["norad_id"] = tle.get("norad_id")
+        pos["tle_epoch_utc"] = tle.get("epoch_utc")
+        return pos
+
     async def _position_loop(self) -> None:
         while self._running:
             try:
                 if self._tracked_tle is not None and self._subscribers:
-                    tle = self._tracked_tle
-                    pos = await asyncio.to_thread(
-                        get_live_position, tle["name"], tle["line1"], tle["line2"]
-                    )
-                    pos["norad_id"] = tle.get("norad_id")
-                    self._broadcast("sat_position", pos)
+                    pos = await asyncio.to_thread(self._tracked_position)
+                    if pos is not None:
+                        self._broadcast("sat_position", pos)
             except asyncio.CancelledError:
                 raise
             except Exception:

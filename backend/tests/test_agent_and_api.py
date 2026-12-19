@@ -392,6 +392,29 @@ async def test_api_sse_reconnect_dedupe_and_settings(tmp_path):
 
 # --- 4. Watcher & Dedupe tests ---
 
+async def test_watcher_position_carries_tle_epoch():
+    settings = Settings(GEMINI_API_KEY="test")
+    async with httpx.AsyncClient() as http:
+        watcher = BackgroundWatcher(
+            db=None, http=http, settings=settings, redactor=SecretRedactor()
+        )
+        default_tle = watcher._tracked_tle
+        assert default_tle is not None, "fallback ISS TLE should load"
+
+        pos = watcher._tracked_position()
+        assert pos is not None
+        assert pos["norad_id"] == 25544
+        assert pos["tle_epoch_utc"] == default_tle["epoch_utc"]
+
+        # A TLE without an epoch sends null rather than inventing one.
+        watcher.set_tracked_satellite(
+            {k: default_tle[k] for k in ("name", "norad_id", "line1", "line2")}
+        )
+        pos = watcher._tracked_position()
+        assert pos is not None
+        assert pos["tle_epoch_utc"] is None
+
+
 @respx.mock
 async def test_watcher_recurring_episodes_restart_and_sim_isolation(tmp_path):
     db_path = tmp_path / "watcher.db"

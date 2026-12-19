@@ -250,6 +250,8 @@ export interface NotificationSettings {
 export interface LiveSatPosition {
   name: string;
   norad_id?: number;
+  /** Epoch of the TLE the position was calculated from; null if unknown. */
+  tle_epoch_utc?: string | null;
   timestamp_utc: string;
   latitude: number;
   longitude: number;
