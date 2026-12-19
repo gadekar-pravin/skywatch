@@ -29,7 +29,7 @@ SkyWatch: a FastAPI backend (`backend/`, Python + uv) runs a Gemini ReAct agent 
 - `src/api.ts` serves two builds. When `IS_STATIC_REPLAY` is set there is no backend: data comes from static JSON under `data/`, and calls that need the server reject or return empty. Give every new API function a static-mode branch, and hide live-only controls in `App.tsx` behind `!IS_STATIC_REPLAY`.
 
 ## Repo etiquette
-- Commit directly to `main`. There is no remote or CI.
+- Commit directly to `main`. `origin` is the public GitHub repo `gadekar-pravin/skywatch`, so anything pushed is public; push only when asked. There is no CI.
 - `logs/` is gitignored, but the 4 graded runs that README.md links to are still tracked. New runs stay local unless someone runs `git add -f`. All logs must stay redacted.
 - `design-handoff/` is a gitignored temporary bundle, not source. Don't edit it.
 - Redeploying the replay site publishes every saved run to a public URL. Only deploy when asked, and only data written by the export script (it runs the secret check).
