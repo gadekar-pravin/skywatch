@@ -132,7 +132,7 @@ export default function App() {
   const [compareBare, setCompareBare] = useState(!IS_STATIC_REPLAY);
 
   const [savedRuns, setSavedRuns] = useState<RunSummary[]>([]);
-  const [replaySpeed, setReplaySpeed] = useState<'1x' | '2x' | 'instant'>('2x');
+  const [replaySpeed, setReplaySpeed] = useState<'1x' | '2x' | 'instant'>('1x');
   const [exportOpen, setExportOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [explainerOpen, setExplainerOpen] = useState(
