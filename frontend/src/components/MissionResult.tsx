@@ -26,7 +26,7 @@ export function MissionResult({
     <section
       id="mission-result"
       aria-labelledby="h-result"
-      className={`mb-3 min-w-0 flex-1 scroll-mt-4 border border-line border-l-[3px] border-l-sig-final bg-[#0b1220] px-5 py-4 ${
+      className={`mb-3 min-w-0 flex-1 scroll-mt-4 border border-line border-l-[3px] border-l-sig-final bg-deck px-5 py-4 ${
         pulsed ? 'step-pulse' : ''
       }`}
     >

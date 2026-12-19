@@ -45,7 +45,7 @@ function statusLook(status: TraceStep['status']): StatusLook {
         node: 'rounded-none border-sig-err bg-sig-err/15 text-sig-err',
         strip: 'border-sig-err bg-sig-err/15 text-sig-err',
         card: 'border-sig-err/50',
-        obs: 'text-[#ffb3a8]',
+        obs: 'text-sig-err-hi',
         icon: 'M4 4l8 8M12 4l-8 8',
       };
     case 'FINAL':

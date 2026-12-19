@@ -149,7 +149,7 @@ export function CloudDopplerSvg({
             role="img"
             aria-label="Hourly cloud cover percentage bar chart in UTC with pass culmination markers"
           >
-            <text x={L} y={14} fontSize="12" fill="#93a4b5">
+            <text x={L} y={14} fontSize="12" fill="var(--color-mute)">
               Cloud cover % · hourly (UTC)
             </text>
             {[0, 50, 100].map((v) => {
@@ -161,7 +161,7 @@ export function CloudDopplerSvg({
                     y1={y}
                     x2={W - Rm}
                     y2={y}
-                    stroke="#2a3b4d"
+                    stroke="var(--color-edge)"
                     strokeWidth="1"
                   />
                   <text
@@ -169,7 +169,7 @@ export function CloudDopplerSvg({
                     y={y + 4}
                     textAnchor="end"
                     fontSize="12"
-                    fill="#93a4b5"
+                    fill="var(--color-mute)"
                   >
                     {v}
                   </text>
@@ -191,7 +191,7 @@ export function CloudDopplerSvg({
                   y={botY - bh}
                   width={Math.max(1.5, bw - 1)}
                   height={bh}
-                  fill={isSel ? '#5ad7ff' : '#3a5068'}
+                  fill={isSel ? 'var(--color-beam)' : 'var(--color-control)'}
                   opacity={isSel ? 1 : 0.85}
                 />
               );
@@ -207,7 +207,7 @@ export function CloudDopplerSvg({
                     y1={ly}
                     x2={W - Rm}
                     y2={ly}
-                    stroke="#ffb547"
+                    stroke="var(--color-sig-warn)"
                     strokeWidth="1.2"
                     strokeDasharray="4 3"
                   />
@@ -216,7 +216,7 @@ export function CloudDopplerSvg({
                     y={ly - 4}
                     textAnchor="end"
                     fontSize="12"
-                    fill="#ffb547"
+                    fill="var(--color-sig-warn)"
                   >
                     limit {cloudLimit}%
                   </text>
@@ -235,7 +235,7 @@ export function CloudDopplerSvg({
                     y1={topY - 6}
                     x2={x}
                     y2={botY}
-                    stroke={isSel ? '#5ad7ff' : '#93a4b5'}
+                    stroke={isSel ? 'var(--color-beam)' : 'var(--color-mute)'}
                     strokeWidth={isSel ? 2 : 1}
                     opacity={isSel ? 1 : 0.45}
                   />
@@ -245,7 +245,7 @@ export function CloudDopplerSvg({
                       y={topY - 9}
                       textAnchor="middle"
                       fontSize="12"
-                      fill="#5ad7ff"
+                      fill="var(--color-beam)"
                     >
                       {m.passId}
                     </text>
@@ -254,7 +254,7 @@ export function CloudDopplerSvg({
               );
             })}
 
-            <text x={L} y={botY + 15} fontSize="12" fill="#93a4b5">
+            <text x={L} y={botY + 15} fontSize="12" fill="var(--color-mute)">
               {hourly[0].time_utc.slice(5, 16).replace('T', ' ')}
             </text>
             <text
@@ -262,7 +262,7 @@ export function CloudDopplerSvg({
               y={botY + 15}
               textAnchor="end"
               fontSize="12"
-              fill="#93a4b5"
+              fill="var(--color-mute)"
             >
               {hourly[hourly.length - 1].time_utc.slice(5, 16).replace('T', ' ')}
             </text>
@@ -276,7 +276,7 @@ export function CloudDopplerSvg({
             role="img"
             aria-label={`RF Doppler shift curve for ${selectedPass.pass_id} from pass start to end`}
           >
-            <text x={L} y={16} fontSize="12" fill="#93a4b5">
+            <text x={L} y={16} fontSize="12" fill="var(--color-mute)">
               RF Doppler shift (kHz) · {selectedPass.pass_id}
             </text>
             <line
@@ -284,7 +284,7 @@ export function CloudDopplerSvg({
               y1={dopMidY}
               x2={W - Rm}
               y2={dopMidY}
-              stroke="#526a81"
+              stroke="var(--color-control)"
               strokeWidth="1"
             />
             <line
@@ -292,13 +292,13 @@ export function CloudDopplerSvg({
               y1={dopMidY - dopAmp}
               x2={L + plotW / 2}
               y2={dopMidY + dopAmp}
-              stroke="#2a3b4d"
+              stroke="var(--color-edge)"
               strokeDasharray="3 3"
             />
             <polyline
               points={dopPoints}
               fill="none"
-              stroke="#c59bff"
+              stroke="var(--color-sig-final)"
               strokeWidth="2.8"
             />
             <text
@@ -306,7 +306,7 @@ export function CloudDopplerSvg({
               y={dopMidY - dopAmp + 4}
               textAnchor="end"
               fontSize="12"
-              fill="#93a4b5"
+              fill="var(--color-mute)"
             >
               +{maxAbsKhz.toFixed(1)}
             </text>
@@ -315,7 +315,7 @@ export function CloudDopplerSvg({
               y={dopMidY + 4}
               textAnchor="end"
               fontSize="12"
-              fill="#93a4b5"
+              fill="var(--color-mute)"
             >
               0
             </text>
@@ -324,11 +324,11 @@ export function CloudDopplerSvg({
               y={dopMidY + dopAmp + 4}
               textAnchor="end"
               fontSize="12"
-              fill="#93a4b5"
+              fill="var(--color-mute)"
             >
               -{maxAbsKhz.toFixed(1)}
             </text>
-            <text x={L + 6} y={dopSvgH - 6} fontSize="12" fill="#93a4b5">
+            <text x={L + 6} y={dopSvgH - 6} fontSize="12" fill="var(--color-mute)">
               Start {(selectedPass.doppler.aos_hz / 1000).toFixed(2)} kHz
             </text>
             <text
@@ -336,7 +336,7 @@ export function CloudDopplerSvg({
               y={dopSvgH - 6}
               textAnchor="middle"
               fontSize="12"
-              fill="#e2d0ff"
+              fill="var(--color-sig-final-hi)"
             >
               Closest {(selectedPass.doppler.closest_approach_hz / 1000).toFixed(2)} kHz
             </text>
@@ -345,7 +345,7 @@ export function CloudDopplerSvg({
               y={dopSvgH - 6}
               textAnchor="end"
               fontSize="12"
-              fill="#93a4b5"
+              fill="var(--color-mute)"
             >
               End {(selectedPass.doppler.los_hz / 1000).toFixed(2)} kHz
             </text>

@@ -1,35 +1,44 @@
-@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap");
 @import "tailwindcss";
 
-/* SkyWatch "deep-space HUD" tokens. `static` keeps every variable in the build
-   so the component classes below can use them with var(). */
+/* SkyWatch Solarized-dark tokens, contrast-tuned: body text >= 4.5:1 and
+   control borders >= 3:1 on void, panel and deck. `static` keeps every
+   variable in the build so the component classes below can use them with
+   var(). `.paper` below re-points these tokens for the warm side cards. */
 @theme static {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Chakra Petch", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Mono-first UI: --font-sans is the default text face, so it is mono too. */
+  --font-sans: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-display: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: "EB Garamond", Garamond, "Times New Roman", serif;
 
   /* surfaces */
-  --color-void: #04070c;
-  --color-deck: #060a11;
-  --color-panel: #080d15;
-  --color-line: #1a2836;
-  --color-edge: #2a3b4d;
+  --color-void: #002b36;
+  --color-deck: #073642;
+  --color-panel: #03313d;
+  --color-line: #0e4552;
+  --color-edge: #1f5866;
   /* Borders of buttons, selects and inputs: at least 3:1 on every surface */
-  --color-control: #526a81;
+  --color-control: #6d838a;
 
   /* text */
-  --color-ink: #e8f1f8;
-  --color-body: #cfdbe6;
-  --color-mute: #93a4b5;
-  --color-dim: #8496a9;
+  --color-white: #fdf6e3;
+  --color-ink: #eee8d5;
+  --color-body: #c3cbc6;
+  --color-mute: #9cacab;
+  --color-dim: #93a3a3;
 
   /* accent + status signals */
-  --color-beam: #5ad7ff;
-  --color-sig-ok: #57e389;
-  --color-sig-err: #ff6a55;
-  --color-sig-fix: #5ad7ff;
-  --color-sig-warn: #ffb547;
-  --color-sig-final: #c59bff;
+  --color-brand: #c99a1a;
+  --color-brand-hi: #e0b43a;
+  --color-beam: #4aa3e0;
+  --color-sig-ok: #99b02a;
+  --color-sig-err: #f0625a;
+  --color-sig-err-hi: #f6b2a8;
+  --color-sig-fix: #33b5ab;
+  --color-sig-warn: #e8803e;
+  --color-sig-final: #9a9ee6;
+  --color-sig-final-hi: #cdcff3;
 }
 
 :root {
@@ -44,48 +53,42 @@ body {
 }
 
 @layer components {
-  /* Faint engineering grid behind the whole console */
-  .hud-grid {
-    background-image:
-      linear-gradient(rgba(90, 215, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(90, 215, 255, 0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
-  }
-
-  /* Panel frame. Only `.hud-ticks` panels get the two corner ticks, so the
-     accent stays on the trace instead of on every card. */
+  /* Panel frame */
   .hud {
     position: relative;
     border: 1px solid var(--color-line);
     background-color: var(--color-panel);
   }
-  .hud-ticks::before,
-  .hud-ticks::after {
-    content: "";
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    border: 1px solid var(--color-beam);
-    pointer-events: none;
+
+  /* Warm "paper" side cards: re-point the surface and text tokens for this
+     subtree, so every utility and SVG inside picks up the warm palette. */
+  .paper {
+    --color-void: #1a1815;
+    --color-deck: #2a2621;
+    --color-panel: #221f1b;
+    --color-line: #3a342c;
+    --color-edge: #4a4238;
+    --color-control: #7d7364;
+    --color-white: #fbf3e2;
+    --color-ink: #f3ead6;
+    --color-body: #d6cdbd;
+    --color-mute: #b3a891;
+    --color-dim: #a89d88;
   }
-  .hud-ticks::before {
-    top: -1px;
-    left: -1px;
-    border-right: 0;
-    border-bottom: 0;
-  }
-  .hud-ticks::after {
-    right: -1px;
-    bottom: -1px;
-    border-left: 0;
-    border-top: 0;
+  .paper .hud-title {
+    font-family: var(--font-serif);
+    font-size: 18px;
+    line-height: 1.15;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   .hud-title {
     margin: 0;
     font-family: var(--font-display);
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--color-ink);
@@ -105,7 +108,7 @@ body {
     min-height: 36px;
     padding: 0 12px;
     border: 1px solid var(--color-control);
-    background-color: #0c141f;
+    background-color: var(--color-deck);
     color: var(--color-body);
     font-family: var(--font-mono);
     font-size: 12px;
@@ -125,7 +128,7 @@ body {
   .btn:hover:not(:disabled),
   .select:hover:not(:disabled) {
     border-color: var(--color-beam);
-    color: #ffffff;
+    color: var(--color-white);
   }
   .btn:disabled,
   .select:disabled {
@@ -140,26 +143,26 @@ body {
   }
 
   .btn-primary {
-    border-color: var(--color-beam);
-    background-color: var(--color-beam);
-    color: #04121a;
+    border-color: var(--color-brand);
+    background-color: var(--color-brand);
+    color: #002b36;
     font-weight: 700;
   }
   .btn-primary:hover:not(:disabled) {
-    border-color: #a5e9ff;
-    background-color: #a5e9ff;
-    color: #04121a;
+    border-color: var(--color-brand-hi);
+    background-color: var(--color-brand-hi);
+    color: #002b36;
   }
 
   /* Outlined accent: the main action when no solid primary is on screen */
   .btn-accent {
-    border-color: var(--color-beam);
-    color: var(--color-beam);
+    border-color: var(--color-brand);
+    color: var(--color-brand);
   }
   .btn-accent:hover:not(:disabled) {
-    border-color: var(--color-beam);
-    background-color: var(--color-beam);
-    color: #04121a;
+    border-color: var(--color-brand);
+    background-color: var(--color-brand);
+    color: #002b36;
   }
 
   .field {
@@ -190,12 +193,12 @@ body {
   .chip-solid-warn {
     border-color: var(--color-sig-warn);
     background-color: var(--color-sig-warn);
-    color: #1a1002;
+    color: #002b36;
   }
   .chip-solid-ok {
     border-color: var(--color-sig-ok);
     background-color: var(--color-sig-ok);
-    color: #03170b;
+    color: #002b36;
   }
 
   /* Slow scan line over the globe viewport. The pseudo-element covers the
@@ -205,7 +208,7 @@ body {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(90, 215, 255, 0.55), transparent)
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-beam) 55%, transparent), transparent)
       top / 100% 2px no-repeat;
     pointer-events: none;
     animation: scanSweep 6s linear infinite;
@@ -213,7 +216,7 @@ body {
 
   .hud-dialog {
     box-shadow:
-      0 0 0 1px rgba(90, 215, 255, 0.15),
+      0 0 0 1px color-mix(in srgb, var(--color-beam) 15%, transparent),
       0 24px 80px rgba(0, 0, 0, 0.7);
   }
 
@@ -229,7 +232,7 @@ body {
     flex: none;
     border-radius: 9999px;
     border: 1px solid var(--color-control);
-    background-color: #0c141f;
+    background-color: var(--color-deck);
     color: var(--color-mute);
     font-family: var(--font-mono);
     font-size: 11px;
@@ -260,7 +263,7 @@ body {
     max-width: min(280px, calc(100vw - 16px));
     padding: 10px 12px;
     border: 1px solid var(--color-beam);
-    background-color: #0b1220;
+    background-color: var(--color-deck);
     color: var(--color-body);
     font-family: var(--font-sans);
     font-size: 12px;
@@ -284,7 +287,7 @@ body {
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #fff;
+    color: var(--color-white);
   }
   .answer-md :is(h1, h2, h3) {
     margin-top: 1.1rem;
@@ -316,7 +319,7 @@ body {
   }
   .answer-md strong {
     font-weight: 600;
-    color: #fff;
+    color: var(--color-white);
   }
   .answer-md code {
     font-family: var(--font-mono);
@@ -388,13 +391,13 @@ details.trace-details[open] > summary::before {
 }
 .step-graph .react-flow__controls-button {
   border: 1px solid var(--color-control);
-  background-color: #0c141f;
+  background-color: var(--color-deck);
   color: var(--color-body);
   cursor: pointer;
 }
 .step-graph .react-flow__controls-button:hover {
   border-color: var(--color-beam);
-  color: #ffffff;
+  color: var(--color-white);
 }
 .step-graph .react-flow__controls-button:focus-visible {
   outline: 2px solid var(--color-beam);
@@ -455,10 +458,10 @@ dialog[open].hud-dialog {
 
 @keyframes stepPulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(90, 215, 255, 0.75);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-beam) 75%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 12px rgba(90, 215, 255, 0);
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--color-beam) 0%, transparent);
   }
 }
 
@@ -495,6 +498,6 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(2, 5, 10, 0.78);
+  background: rgba(0, 20, 26, 0.8);
   backdrop-filter: blur(3px);
 }

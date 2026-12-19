@@ -51,10 +51,10 @@ export type FlowEdge = Edge<FlowEdgeData, 'flow'>;
 // --color-sig-final, --color-sig-err). React Flow builds marker element ids from
 // the colour string, so plain hex values are used here instead of var().
 const MARKER_COLOR: Record<FlowEdgeKind, string> = {
-  seq: '#526a81',
-  artifact: '#5ad7ff',
-  evidence: '#c59bff',
-  retry: '#ff6a55',
+  seq: '#6d838a',
+  artifact: '#4aa3e0',
+  evidence: '#9a9ee6',
+  retry: '#f0625a',
 };
 
 /** Arcs over longer spans rise higher, so overlapping arcs and their labels
@@ -416,13 +416,13 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
         <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-mute">
           <li className="inline-flex items-center gap-1.5">
             <svg width="18" height="8" aria-hidden="true">
-              <line x1="0" y1="4" x2="18" y2="4" stroke="#526a81" strokeWidth="1.5" />
+              <line x1="0" y1="4" x2="18" y2="4" stroke="#6d838a" strokeWidth="1.5" />
             </svg>
             Next step
           </li>
           <li className="inline-flex items-center gap-1.5">
             <svg width="18" height="8" aria-hidden="true">
-              <line x1="0" y1="4" x2="18" y2="4" stroke="#5ad7ff" strokeWidth="1.5" />
+              <line x1="0" y1="4" x2="18" y2="4" stroke="#4aa3e0" strokeWidth="1.5" />
             </svg>
             Data passed (top)
           </li>
@@ -433,7 +433,7 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
                 y1="4"
                 x2="18"
                 y2="4"
-                stroke="#ff6a55"
+                stroke="#f0625a"
                 strokeWidth="1.5"
                 strokeDasharray="4 2"
               />
@@ -447,7 +447,7 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
                 y1="4"
                 x2="18"
                 y2="4"
-                stroke="#c59bff"
+                stroke="#9a9ee6"
                 strokeWidth="1.5"
                 strokeDasharray="2 2"
               />

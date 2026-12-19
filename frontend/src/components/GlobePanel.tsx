@@ -68,7 +68,7 @@ export function GlobePanel({
       lat: location.latitude,
       lng: location.longitude,
       size: 0.55,
-      color: '#57e389',
+      color: '#99b02a',
       altitude: 0.01,
       label: `Observer: ${location.name}, ${location.country_code}`,
     };
@@ -87,7 +87,7 @@ export function GlobePanel({
       globe = new Globe(el)
         .globeImageUrl('/textures/earth-night.jpg')
         .backgroundColor('rgba(0,0,0,0)')
-        .atmosphereColor('#5ad7ff')
+        .atmosphereColor('#4aa3e0')
         .atmosphereAltitude(0.2)
         .showGraticules(true)
         .pointsTransitionDuration(0)
@@ -107,7 +107,7 @@ export function GlobePanel({
         .pathDashLength((d: object) => (d as GlobePath).dashLength)
         .pathDashGap((d: object) => (d as GlobePath).dashGap)
         .ringsData([])
-        .ringColor(() => () => 'rgba(87, 227, 137, 0.6)')
+        .ringColor(() => () => 'rgba(153, 176, 42, 0.6)')
         .ringMaxRadius(15)
         .ringPropagationSpeed(reducedMotion ? 0 : 2.5)
         .ringRepeatPeriod(2200);
@@ -184,7 +184,7 @@ export function GlobePanel({
       for (const seg of splitAtAntimeridian(passes.context_orbit_track, 0.012)) {
         paths.push({
           coords: seg,
-          color: 'rgba(132, 150, 169, 0.5)',
+          color: 'rgba(168, 157, 136, 0.5)',
           stroke: 1.2,
           dashLength: 0.4,
           dashGap: 0.2,
@@ -195,7 +195,7 @@ export function GlobePanel({
       for (const seg of splitAtAntimeridian(selectedPass.ground_track, 0.03)) {
         paths.push({
           coords: seg,
-          color: '#5ad7ff',
+          color: '#4aa3e0',
           stroke: 3.0,
           dashLength: 1,
           dashGap: 0,
@@ -221,7 +221,7 @@ export function GlobePanel({
           lat: livePosition.latitude,
           lng: livePosition.longitude,
           size: 0.72,
-          color: '#ffb547',
+          color: '#e8803e',
           altitude: 0.065,
           label,
         };
@@ -326,7 +326,7 @@ export function GlobePanel({
               y1="4"
               x2="16"
               y2="4"
-              stroke="rgba(132, 150, 169, 0.75)"
+              stroke="rgba(168, 157, 136, 0.75)"
               strokeWidth="1.5"
               strokeDasharray="3 2"
             />

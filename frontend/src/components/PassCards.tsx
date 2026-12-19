@@ -26,7 +26,7 @@ export function PassCards({
           ? 'No satellite passes were returned for this run.'
           : 'Run a mission or pick a quick example to calculate upcoming satellite passes.';
     return (
-      <section aria-labelledby="h-passes" className="space-y-2">
+      <section aria-labelledby="h-passes" className="hud space-y-2 p-3.5">
         <h2 id="h-passes" className="hud-title">
           Upcoming Passes
         </h2>
@@ -60,7 +60,7 @@ export function PassCards({
   const minW = hasCloud ? 'min-w-[33.5rem]' : 'min-w-[30.5rem]';
 
   return (
-    <section aria-labelledby="h-passes" className="space-y-2">
+    <section aria-labelledby="h-passes" className="hud space-y-2 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 id="h-passes" className="hud-title">
@@ -88,8 +88,10 @@ export function PassCards({
         </p>
       )}
 
-      {/* Own scroll area (~6 rows) so the list never pushes the visuals down */}
-      <div className="max-h-[13rem] overflow-auto border border-line bg-panel">
+      {/* Own scroll area (~6 rows) so the list never pushes the visuals down.
+          It bleeds to the card edges (-mx-3.5, no side borders) so the
+          536px column template still fits the 540px aside without scrolling. */}
+      <div className="-mx-3.5 max-h-[13rem] overflow-auto border-y border-line bg-panel">
         <div
           aria-hidden="true"
           className={`lbl sticky top-0 z-10 grid ${cols} ${minW} gap-x-1.5 border-b border-line bg-panel px-1.5 py-1 text-[10px]`}

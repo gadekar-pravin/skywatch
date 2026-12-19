@@ -388,7 +388,7 @@ export function TracePanel({
       {errorMessage && (
         <div
           role="alert"
-          className="border border-sig-err bg-sig-err/10 p-3 text-[13px] text-[#ffb3a8]"
+          className="border border-sig-err bg-sig-err/10 p-3 text-[13px] text-sig-err-hi"
         >
           <span className="font-semibold text-sig-err">Run failed:</span>{' '}
           {errorMessage}

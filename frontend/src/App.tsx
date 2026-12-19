@@ -458,7 +458,7 @@ export default function App() {
                 cy="13"
                 r="5"
                 fill="none"
-                stroke="#5ad7ff"
+                stroke="var(--color-brand)"
                 strokeWidth="1.5"
               />
               <ellipse
@@ -467,14 +467,14 @@ export default function App() {
                 rx="12"
                 ry="5"
                 fill="none"
-                stroke="#5ad7ff"
+                stroke="var(--color-brand)"
                 strokeWidth="1"
                 transform="rotate(-28 13 13)"
               />
-              <circle cx="22.6" cy="7.4" r="2" fill="#ffb547" />
+              <circle cx="22.6" cy="7.4" r="2" fill="var(--color-sig-warn)" />
             </svg>
             <h1 className="font-display text-[17px] font-bold uppercase tracking-[0.16em] text-white">
-              SkyWatch <span className="text-beam">Mission Control</span>
+              SkyWatch <span className="text-brand">Mission Control</span>
             </h1>
           </div>
           {!IS_STATIC_REPLAY && (
@@ -929,7 +929,7 @@ export default function App() {
             selector and its result are on screen together. Sticky at xl and
             capped to the viewport; scrolls inside on short screens. */}
         <aside
-          className="order-first min-w-0 space-y-4 xl:sticky xl:top-4 xl:order-none xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto"
+          className="paper order-first min-w-0 space-y-4 xl:sticky xl:top-4 xl:order-none xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto"
           aria-label="Orbital instruments"
         >
           <PassCards
