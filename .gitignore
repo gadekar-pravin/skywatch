@@ -1,0 +1,22 @@
+# Secrets & environment
+.env
+.env.local
+.env.*.local
+
+# SQLite database & WAL files (keep fallback_tles.json tracked)
+backend/data/skywatch.db
+backend/data/skywatch.db-*
+
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+
+# OS
+.DS_Store
