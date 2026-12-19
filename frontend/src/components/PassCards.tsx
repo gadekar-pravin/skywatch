@@ -46,8 +46,8 @@ export function PassCards({
   // column only exists when weather was fetched (optical mode).
   const hasCloud = wxByPass.size > 0;
   const cols = hasCloud
-    ? 'grid-cols-[4.5rem_2rem_minmax(10.5rem,1fr)_3rem_3.5rem_2.5rem_2.5rem]'
-    : 'grid-cols-[4.5rem_2rem_minmax(10.5rem,1fr)_3rem_3.5rem_2.5rem]';
+    ? 'grid-cols-[4.5rem_2rem_minmax(10.5rem,1fr)_3rem_3.5rem_2.5rem_4.5rem]'
+    : 'grid-cols-[4.5rem_2rem_minmax(10.5rem,1fr)_3rem_3.5rem_4.5rem]';
 
   return (
     <section aria-labelledby="h-passes" className="space-y-2">
@@ -67,7 +67,7 @@ export function PassCards({
       <div className="max-h-[13rem] overflow-auto border border-line bg-panel">
         <div
           aria-hidden="true"
-          className={`lbl sticky top-0 z-10 grid ${cols} min-w-[32rem] gap-x-1.5 border-b border-line bg-panel px-2 py-1 text-[10px]`}
+          className={`lbl sticky top-0 z-10 grid ${cols} min-w-[34rem] gap-x-1.5 border-b border-line bg-panel px-2 py-1 text-[10px]`}
         >
           <span>Rank</span>
           <span>Pass</span>
@@ -75,9 +75,12 @@ export function PassCards({
           <span className="text-right">Max</span>
           <span className="text-right">Dur</span>
           {hasCloud && <span className="text-right">Cloud</span>}
-          <span className="text-right">Score</span>
+          {/* Score column is shaded top to bottom so it reads as one block */}
+          <span className="-my-1 bg-beam/[0.08] px-2 py-1 text-right text-beam">
+            Score
+          </span>
         </div>
-        <ul className="min-w-[32rem] divide-y divide-line">
+        <ul className="min-w-[34rem] divide-y divide-line">
           {ordered.map((p) => {
             const st = statuses[p.pass_id];
             const wx = wxByPass.get(p.pass_id);
@@ -152,11 +155,27 @@ export function PassCards({
                         )}
                       </span>
                     )}
-                    <span className="whitespace-nowrap text-right text-white">
+                    <span className="relative -my-1.5 flex items-center justify-end self-stretch whitespace-nowrap bg-beam/[0.08] px-2 py-1.5">
                       {st?.qualified && st.score !== undefined ? (
                         <>
-                          <span className="sr-only">score </span>
-                          {st.score}
+                          {/* bar filled to the score out of 100 */}
+                          <span
+                            aria-hidden="true"
+                            className={`absolute inset-y-1.5 left-0 ${
+                              isBest ? 'bg-sig-ok/25' : 'bg-beam/20'
+                            }`}
+                            style={{
+                              width: `${Math.max(0, Math.min(100, st.score))}%`,
+                            }}
+                          />
+                          <span
+                            className={`relative text-[13px] font-bold ${
+                              isBest ? 'text-sig-ok' : 'text-white'
+                            }`}
+                          >
+                            <span className="sr-only">score </span>
+                            {st.score}
+                          </span>
                         </>
                       ) : (
                         <span className="text-dim" aria-hidden="true">

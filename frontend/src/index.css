@@ -149,6 +149,17 @@ body {
     color: #04121a;
   }
 
+  /* Outlined accent: the main action when no solid primary is on screen */
+  .btn-accent {
+    border-color: var(--color-beam);
+    color: var(--color-beam);
+  }
+  .btn-accent:hover:not(:disabled) {
+    border-color: var(--color-beam);
+    background-color: var(--color-beam);
+    color: #04121a;
+  }
+
   .field {
     border: 1px solid var(--color-edge);
     background-color: var(--color-void);

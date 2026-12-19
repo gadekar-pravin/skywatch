@@ -472,7 +472,7 @@ export default function App() {
             type="button"
             disabled={!state.runId}
             onClick={() => setExportOpen(true)}
-            className="btn btn-primary"
+            className="btn"
           >
             Export grading bundle
           </button>
@@ -572,16 +572,16 @@ export default function App() {
             )}
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="lbl">Mission</span>
-            <p className="line-clamp-2 min-w-0 flex-1 text-[16px] leading-snug text-white">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] border-beam bg-beam/[0.07] px-4 py-3">
+            <span className="lbl text-beam">Mission</span>
+            <p className="line-clamp-2 min-w-0 flex-1 text-[18px] font-semibold leading-snug text-white">
               {runPrompt}
             </p>
             <button
               type="button"
               disabled={isRunning}
               onClick={() => setEditingPrompt(true)}
-              className="btn"
+              className="btn btn-accent"
             >
               New mission
             </button>
