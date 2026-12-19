@@ -5,19 +5,31 @@
 
 /** The agent loop. Line groups below are lit by AgentLoopVisual. */
 export const LOOP_CODE = [
-  'for round in range(1, 13):               # 12 rounds max',
-  '    reply = gemini.generate_json(history)  # THINK',
+  'tools = [                                # all the AI can choose from',
+  '    "geocode_location",                  # place -> geo_1',
+  '    "resolve_and_fetch_tle",             # satellite -> tle_1',
+  '    "predict_satellite_passes",          # orbit math -> pass_1',
+  '    "get_sky_weather_and_space_weather", # clouds, Kp -> wx_1',
+  '    "score_viewing_windows",             # rank passes -> score_1',
+  '    "create_sky_alert",                  # reminder -> alert_1',
+  ']',
+  'history = [system_prompt(tools, now_utc), question]  # clock frozen',
+  'for round in range(1, 13):               # max 12; last one answers',
+  '    reply = gemini.generate_json(history)  # THINK: pick a tool',
   '    if reply.kind == "final":            # enough evidence?',
   '        return reply.answer, reply.evidence_refs',
-  '    result = registry.dispatch(          # ACT: run the tool',
+  '    result = registry.dispatch(          # ACT: check args, run Python',
   '        reply.tool_name, reply.tool_arguments)',
-  '    history.append(result)               # READ: e.g. "pass_1"',
+  '    # result is a short ticket (pass_1) or an error code + hint',
+  '    history.append(f"[step_N] {result}")  # READ: seen next round',
 ] as const;
 export const LOOP_LINES = {
-  think: [0, 1],
-  act: [4, 5],
-  read: [6],
-  answer: [1, 2, 3],
+  /** One line per tool in `tools`, in registry order. */
+  tools: [1, 2, 3, 4, 5, 6],
+  think: [9, 10],
+  act: [13, 14],
+  read: [15, 16],
+  answer: [10, 11, 12],
 } as const;
 
 /** The visibility rule inside score_viewing_windows (optical mode). */

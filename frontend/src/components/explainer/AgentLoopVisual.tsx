@@ -6,6 +6,8 @@ import { ISS_AMBIGUITY, PUNE_RUN } from './runFacts';
 
 interface Lap {
   tool: string;
+  /** Index into LOOP_LINES.tools: the tool this lap calls. */
+  toolIndex: number;
   ticket: string;
   result: string;
   error?: boolean;
@@ -13,12 +15,13 @@ interface Lap {
 
 /** The recorded Pune run's five tool calls, one per lap of the loop. */
 const LAPS: readonly Lap[] = [
-  { tool: 'Find location', ticket: 'geo_1', result: `${PUNE_RUN.place}: ${PUNE_RUN.lat}, ${PUNE_RUN.lon}` },
-  { tool: 'Get orbit', ticket: 'tle_1', result: `ISS orbit data, ${PUNE_RUN.tleAgeHours} h old` },
-  { tool: 'Predict passes', ticket: 'pass_1', result: `${PUNE_RUN.passes} passes in ${PUNE_RUN.windowHours} h` },
-  { tool: 'Check weather', ticket: 'wx_1', result: `Clouds ${Math.min(...PUNE_RUN.cloudPct)}–${Math.max(...PUNE_RUN.cloudPct)}%, space weather quiet` },
+  { tool: 'Find location', toolIndex: 0, ticket: 'geo_1', result: `${PUNE_RUN.place}: ${PUNE_RUN.lat}, ${PUNE_RUN.lon}` },
+  { tool: 'Get orbit', toolIndex: 1, ticket: 'tle_1', result: `ISS orbit data, ${PUNE_RUN.tleAgeHours} h old` },
+  { tool: 'Predict passes', toolIndex: 2, ticket: 'pass_1', result: `${PUNE_RUN.passes} passes in ${PUNE_RUN.windowHours} h` },
+  { tool: 'Check weather', toolIndex: 3, ticket: 'wx_1', result: `Clouds ${Math.min(...PUNE_RUN.cloudPct)}–${Math.max(...PUNE_RUN.cloudPct)}%, space weather quiet` },
   {
     tool: 'Rank passes',
+    toolIndex: 4,
     ticket: 'no match',
     result: `0 of ${PUNE_RUN.passes} qualify: ${PUNE_RUN.daylight} daylight, ${PUNE_RUN.inShadow} in shadow`,
     error: true,
@@ -213,10 +216,11 @@ export function AgentLoopVisual() {
           if (!inLap) return null;
           if ((LOOP_LINES.think as readonly number[]).includes(i)) return { className: 'xp-line-a' };
           if ((LOOP_LINES.act as readonly number[]).includes(i)) return { className: 'xp-line-b' };
+          if (lap && i === LOOP_LINES.tools[lap.toolIndex]) return { className: 'xp-line-b' };
           if ((LOOP_LINES.read as readonly number[]).includes(i)) return { className: 'xp-line-c' };
           return null;
         }}
-        caption={`The highlighted lines run in time with the loop. In the Pune run the AI went round ${LAPS.length} times for tools and once more to answer.`}
+        caption={`The highlighted lines run in time with the loop, including the tool picked each round. In the Pune run the AI went round ${LAPS.length} times for tools and once more to answer; it never needed create_sky_alert.`}
       />
       </div>
 
