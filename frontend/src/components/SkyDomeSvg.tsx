@@ -77,8 +77,6 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
 
       <div className="flex justify-center">
         <svg
-          width={size}
-          height={size}
           viewBox={`0 0 ${size} ${size}`}
           role="img"
           aria-label={
@@ -86,7 +84,7 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
               ? `Polar sky plot for ${selectedPass.pass_id}, rising at azimuth ${selectedPass.aos_azimuth_deg} degrees, peaking at ${selectedPass.max_elevation_deg} degrees, setting at ${selectedPass.los_azimuth_deg} degrees.`
               : 'Polar sky plot awaiting satellite pass prediction.'
           }
-          className="max-w-full font-mono"
+          className="h-auto w-full max-w-[320px] font-mono"
         >
           {rings.map((el) => {
             const r = R * (1 - el / 90);
@@ -237,12 +235,12 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
         </svg>
       </div>
 
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-mute">
         <li className="inline-flex items-center gap-1.5">
           <svg width="20" height="8" aria-hidden="true">
             <line x1="0" y1="4" x2="20" y2="4" stroke="#5ad7ff" strokeWidth="3" />
           </svg>
-          SUNLIT (solid)
+          Sunlit
         </li>
         <li className="inline-flex items-center gap-1.5">
           <svg width="20" height="8" aria-hidden="true">
@@ -256,9 +254,9 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
               strokeDasharray="4 3"
             />
           </svg>
-          ECLIPSED (dashed)
+          Eclipsed
         </li>
-        <li>Sunlit {selectedPass ? `${Math.round(selectedPass.sunlit_fraction * 100)}%` : '—'}</li>
+        <li>{selectedPass ? `${Math.round(selectedPass.sunlit_fraction * 100)}%` : '—'} sunlit</li>
       </ul>
     </section>
   );

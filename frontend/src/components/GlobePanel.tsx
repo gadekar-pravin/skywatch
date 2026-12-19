@@ -126,9 +126,11 @@ export function GlobePanel({
 
     const resize = () => {
       if (!globe || !containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const w = Math.max(260, Math.floor(rect.width));
-      const h = Math.max(300, Math.min(430, Math.floor(w * 0.6)));
+      // Fit the container width (clientWidth excludes the border) and stay
+      // roughly square so the globe matches the sky dome beside it.
+      const w = containerRef.current.clientWidth;
+      if (w <= 0) return;
+      const h = Math.max(200, Math.min(320, w));
       globe.width(w).height(h);
     };
     resize();
@@ -265,7 +267,7 @@ export function GlobePanel({
               Live ticker paused
             </span>
           ) : livePosition ? (
-            <span className="chip border-beam text-beam normal-case tracking-normal">
+            <span className="chip whitespace-normal border-beam text-beam normal-case tracking-normal">
               LIVE <span className="blink" aria-hidden="true">●</span> {livePosition.name}: {livePosition.latitude.toFixed(1)}°,{' '}
               {livePosition.longitude.toFixed(1)}° · {livePosition.altitude_km}{' '}
               km
@@ -275,9 +277,11 @@ export function GlobePanel({
         <button
           type="button"
           onClick={handleCenterObserver}
-          className="btn min-h-[30px]"
+          aria-label={location ? `Center on ${location.name}` : 'Center globe'}
+          title={location ? `Center on ${location.name}` : 'Center globe'}
+          className="btn min-h-7 px-2"
         >
-          {location ? `Center on ${location.name}` : 'Center globe'}
+          Center
         </button>
       </div>
 
@@ -296,32 +300,25 @@ export function GlobePanel({
         <div
           ref={containerRef}
           role="img"
-          className="scan relative min-h-[300px] w-full overflow-hidden border border-line bg-void"
+          className="scan relative min-h-[200px] w-full overflow-hidden border border-line bg-void"
           aria-label="Interactive 3D orbital globe showing observer location, live satellite position, and selected pass trajectory"
         />
       )}
 
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-mute">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-sig-warn" />
-            Live position (1 Hz)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-1 w-4 bg-beam" />
-            Selected future pass
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-sig-ok" />
-            Observer footprint
-          </span>
-        </div>
-        {selectedPass && (
-          <span className="font-mono font-medium text-beam">
-            Selected: {selectedPass.pass_id} · {selectedPass.culmination_local}
-          </span>
-        )}
-      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-mute">
+        <li className="inline-flex items-center gap-1.5" title="Live position (1 Hz)">
+          <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-sig-warn" />
+          Live
+        </li>
+        <li className="inline-flex items-center gap-1.5" title="Selected future pass">
+          <span aria-hidden="true" className="inline-block h-1 w-4 bg-beam" />
+          Pass
+        </li>
+        <li className="inline-flex items-center gap-1.5" title="Observer footprint">
+          <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-sig-ok" />
+          Observer
+        </li>
+      </ul>
     </section>
   );
 }

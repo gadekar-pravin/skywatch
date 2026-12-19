@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { PassesArtifact, ScoreArtifact, WeatherArtifact } from '../types';
 
 interface PassCardsProps {
@@ -16,8 +15,6 @@ export function PassCards({
   selectedPassId,
   onSelectPass,
 }: PassCardsProps) {
-  const [showAll, setShowAll] = useState(false);
-
   if (!passes || passes.passes.length === 0) {
     return (
       <section aria-labelledby="h-passes" className="space-y-2">
@@ -45,104 +42,144 @@ export function PassCards({
     return ra - rb;
   });
 
-  const visiblePasses = showAll ? ordered : ordered.slice(0, 6);
+  // Shared column template so the header lines up with every row. The cloud
+  // column only exists when weather was fetched (optical mode).
+  const hasCloud = wxByPass.size > 0;
+  const cols = hasCloud
+    ? 'grid-cols-[4.5rem_2rem_minmax(10.5rem,1fr)_3rem_3.5rem_2.5rem_2.5rem]'
+    : 'grid-cols-[4.5rem_2rem_minmax(10.5rem,1fr)_3rem_3.5rem_2.5rem]';
 
   return (
     <section aria-labelledby="h-passes" className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="h-passes" className="hud-title">
-          Predicted &amp; Ranked Passes ({passes.passes.length})
+          Predicted &amp; Ranked Passes
         </h2>
-        {ordered.length > 6 && (
-          <button
-            type="button"
-            aria-expanded={showAll}
-            onClick={() => setShowAll((prev) => !prev)}
-            className="btn min-h-7 px-2"
-          >
-            {showAll ? 'Show top 6' : `Show all (${ordered.length})`}
-          </button>
+        {score && (
+          <p className="lbl">
+            {score.mode === 'radio' ? 'Radio mode' : 'Optical mode'} ·{' '}
+            {score.qualifying}/{score.analysed} qualified
+          </p>
         )}
       </div>
-      {score && (
-        <p className="lbl">
-          {score.mode === 'radio' ? 'Radio mode' : 'Optical mode'} ·{' '}
-          {score.qualifying}/{score.analysed} qualified
-        </p>
-      )}
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {visiblePasses.map((p) => {
-          const st = statuses[p.pass_id];
-          const wx = wxByPass.get(p.pass_id);
-          const isSelected = p.pass_id === selectedPassId;
-          const isRejected = st && !st.qualified;
-          const isBest = st?.qualified && st.rank === 1;
+      {/* Own scroll area (~6 rows) so the list never pushes the visuals down */}
+      <div className="max-h-[13rem] overflow-auto border border-line bg-panel">
+        <div
+          aria-hidden="true"
+          className={`lbl sticky top-0 z-10 grid ${cols} min-w-[32rem] gap-x-1.5 border-b border-line bg-panel px-2 py-1 text-[10px]`}
+        >
+          <span>Rank</span>
+          <span>Pass</span>
+          <span>Culmination (local)</span>
+          <span className="text-right">Max</span>
+          <span className="text-right">Dur</span>
+          {hasCloud && <span className="text-right">Cloud</span>}
+          <span className="text-right">Score</span>
+        </div>
+        <ul className="min-w-[32rem] divide-y divide-line">
+          {ordered.map((p) => {
+            const st = statuses[p.pass_id];
+            const wx = wxByPass.get(p.pass_id);
+            const isSelected = p.pass_id === selectedPassId;
+            const isRejected = st && !st.qualified;
+            const isBest = st?.qualified && st.rank === 1;
+            const isClipped = p.clipped_start || p.clipped_end;
+            const showReason = Boolean(st?.reason) && score?.mode !== 'radio';
 
-          return (
-            <button
-              key={p.pass_id}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => onSelectPass(p.pass_id)}
-              className={`flex cursor-pointer flex-col gap-1 border p-2.5 text-left transition-colors ${
-                isSelected
-                  ? 'border-beam bg-beam/10'
-                  : 'border-line bg-panel hover:border-edge'
-              } ${isRejected ? 'opacity-70' : ''}`}
-            >
-              <div className="flex items-center justify-between gap-1.5">
-                <span
-                  className={`font-mono text-sm font-bold ${
-                    isSelected ? 'text-beam' : 'text-white'
-                  }`}
+            return (
+              <li key={p.pass_id}>
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  title={showReason ? st?.reason : undefined}
+                  onClick={() => onSelectPass(p.pass_id)}
+                  className={`block w-full cursor-pointer px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-beam ${
+                    isSelected
+                      ? 'bg-beam/10 shadow-[inset_2px_0_0_var(--color-beam)]'
+                      : 'hover:bg-white/[0.03]'
+                  } ${isRejected ? 'opacity-70' : ''}`}
                 >
-                  {p.pass_id}
-                </span>
-                {isBest ? (
-                  <span className="chip chip-solid-ok px-1.5 py-px text-[10px]">
-                    BEST · {st.score}
+                  <span
+                    className={`grid ${cols} items-center gap-x-1.5 font-mono text-xs`}
+                  >
+                    <span>
+                      {isBest ? (
+                        <span className="chip chip-solid-ok px-1.5 py-px text-[10px]">
+                          BEST
+                        </span>
+                      ) : st?.qualified ? (
+                        <span className="font-bold text-beam">#{st.rank}</span>
+                      ) : isRejected ? (
+                        <span className="chip border-sig-err px-1.5 py-px text-[10px] text-sig-err">
+                          FILTERED
+                        </span>
+                      ) : (
+                        <span className="chip border-edge px-1.5 py-px text-[10px] text-mute">
+                          UNSCORED
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={`font-bold ${
+                        isSelected ? 'text-beam' : 'text-white'
+                      }`}
+                    >
+                      {p.pass_id}
+                    </span>
+                    <span className="whitespace-nowrap text-body">
+                      {p.culmination_local}
+                    </span>
+                    <span className="whitespace-nowrap text-right text-white">
+                      <span className="sr-only">max elevation </span>
+                      {p.max_elevation_deg}°
+                    </span>
+                    <span className="whitespace-nowrap text-right text-mute">
+                      {p.duration_text}
+                    </span>
+                    {hasCloud && (
+                      <span className="whitespace-nowrap text-right text-mute">
+                        {wx && wx.cloud_cover_pct !== null ? (
+                          <>
+                            {wx.cloud_cover_pct.toFixed(0)}%
+                            <span className="sr-only"> cloud</span>
+                          </>
+                        ) : (
+                          <>
+                            <span aria-hidden="true">—</span>
+                            <span className="sr-only">cloud unknown</span>
+                          </>
+                        )}
+                      </span>
+                    )}
+                    <span className="whitespace-nowrap text-right text-white">
+                      {st?.qualified && st.score !== undefined ? (
+                        <>
+                          <span className="sr-only">score </span>
+                          {st.score}
+                        </>
+                      ) : (
+                        <span className="text-dim" aria-hidden="true">
+                          —
+                        </span>
+                      )}
+                    </span>
                   </span>
-                ) : st?.qualified ? (
-                  <span className="chip border-beam px-1.5 py-px text-[10px] text-beam">
-                    #{st.rank} · {st.score}
-                  </span>
-                ) : isRejected ? (
-                  <span className="chip border-sig-err px-1.5 py-px text-[10px] text-sig-err">
-                    FILTERED
-                  </span>
-                ) : (
-                  <span className="chip border-edge px-1.5 py-px text-[10px] text-mute">
-                    UNSCORED
-                  </span>
-                )}
-              </div>
-
-              <div className="truncate font-mono text-xs text-body">
-                {p.culmination_local}
-              </div>
-              <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11.5px] text-mute">
-                <span className="whitespace-nowrap">
-                  <span className="text-white">{p.max_elevation_deg}°</span> max
-                </span>
-                <span className="whitespace-nowrap">{p.duration_text}</span>
-                {wx && wx.cloud_cover_pct !== null && (
-                  <span className="whitespace-nowrap">
-                    {wx.cloud_cover_pct.toFixed(0)}% cloud
-                  </span>
-                )}
-              </div>
-              {st?.reason && score?.mode !== 'radio' && (
-                <div className="line-clamp-1 text-xs text-mute">{st.reason}</div>
-              )}
-              {(p.clipped_start || p.clipped_end) && (
-                <span className="chip self-start border-sig-warn px-1.5 py-px text-[10px] text-sig-warn">
-                  CLIPPED
-                </span>
-              )}
-            </button>
-          );
-        })}
+                  {(isClipped || (isSelected && showReason)) && (
+                    <span className="mt-1 flex items-center gap-2 text-xs text-mute">
+                      {isClipped && (
+                        <span className="chip border-sig-warn px-1.5 py-px text-[10px] text-sig-warn">
+                          CLIPPED
+                        </span>
+                      )}
+                      {isSelected && showReason && <span>{st?.reason}</span>}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );

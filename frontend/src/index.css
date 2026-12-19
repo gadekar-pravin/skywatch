@@ -185,15 +185,15 @@ body {
     color: #03170b;
   }
 
-  /* Slow scan line over the globe viewport */
+  /* Slow scan line over the globe viewport. The pseudo-element covers the
+     whole viewport and draws the 2px line at its top edge, so translateY(100%)
+     sweeps the full height whatever size the globe is. */
   .scan::after {
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(90, 215, 255, 0.55), transparent);
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(90, 215, 255, 0.55), transparent)
+      top / 100% 2px no-repeat;
     pointer-events: none;
     animation: scanSweep 6s linear infinite;
   }
@@ -343,7 +343,7 @@ dialog[open].hud-dialog {
     opacity: 1;
   }
   to {
-    transform: translateY(300px);
+    transform: translateY(100%);
     opacity: 0;
   }
 }

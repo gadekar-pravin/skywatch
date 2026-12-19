@@ -48,6 +48,7 @@ export default function App() {
   const [savedRuns, setSavedRuns] = useState<RunSummary[]>([]);
   const [replaySpeed, setReplaySpeed] = useState<'1x' | '2x' | 'instant'>('2x');
   const [exportOpen, setExportOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
 
   const [rules, setRules] = useState<AlertRule[]>([]);
   const [deliveries, setDeliveries] = useState<AlertDelivery[]>([]);
@@ -142,12 +143,12 @@ export default function App() {
     };
   }, []);
 
-  const triggerStepPulse = useCallback((stepId: string | null) => {
+  const triggerStepPulse = useCallback((stepId: string | null, scroll = true) => {
     if (!stepId) return;
     setPulsedStepId(null);
     window.requestAnimationFrame(() => {
       const node = document.getElementById(`trace-${stepId}`);
-      if (node) {
+      if (node && scroll) {
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         node.scrollIntoView({
           block: 'nearest',
@@ -282,6 +283,7 @@ export default function App() {
   const isRunning = starting || (state.status === 'running' && state.mode === 'live');
   const showPromptEditor = editingPrompt || runPrompt === null;
   const activePreset = presets.find((p) => p.preset_id === activePresetId) ?? null;
+  const armedCount = rules.filter((r) => r.active).length;
 
 
   // Presentation-only values for the header Kp gauge (no state involved)
@@ -439,6 +441,18 @@ export default function App() {
 
           <button
             type="button"
+            aria-haspopup="dialog"
+            aria-label={`Alerts, ${armedCount} armed`}
+            onClick={() => setAlertsOpen(true)}
+            className={`btn ${armedCount > 0 ? 'border-sig-ok text-sig-ok' : ''}`}
+          >
+            Alerts
+            <span className="font-bold">{armedCount}</span>
+            armed
+          </button>
+
+          <button
+            type="button"
             aria-pressed={compareBare}
             onClick={() => setCompareBare((v) => !v)}
             className={`btn ${
@@ -580,47 +594,29 @@ export default function App() {
         )}
       </section>
 
-      {/* Grid: watchers · result + trace (hero) · orbital instruments */}
-      <div className="grid grid-cols-1 items-start gap-4 px-5 pb-6 pt-4 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_360px]">
-        {/* Left rail: watchers, dimmed while a run is on so the trace leads */}
-        <aside
-          className={`min-w-0 space-y-4 transition-opacity ${
-            state.status === 'running'
-              ? 'opacity-55 focus-within:opacity-100 hover:opacity-100'
-              : ''
-          }`}
-          aria-label="Watchers and alerts"
-        >
-          <AlertsPanel
-            rules={rules}
-            deliveries={deliveries}
-            settings={notifSettings}
-            latestBanner={isReplay ? null : latestBanner}
-            onDeleteRule={async (id) => {
-              await deleteAlert(id);
-              await refreshAlerts();
-            }}
-            onSaveNtfy={async (topic) => {
-              const updated = await updateNotificationSettings(topic);
-              setNotifSettings((prev) => ({
-                ntfy_topic: updated.ntfy_topic,
-                ntfy_configured: updated.ntfy_configured,
-                discord_configured: prev?.discord_configured ?? false,
-              }));
-            }}
-            onSimulate={async () => {
-              const delivery = await simulateAlert();
-              setLatestBanner(delivery);
-              await refreshAlerts();
-            }}
-            onTestPush={async (channel) => {
-              await sendTestPush(channel);
-            }}
-          />
-        </aside>
+      {/* New-alert banner stays on the page; the full alerts panel is a drawer */}
+      {!isReplay && latestBanner && (
+        <div className="px-5 pt-4">
+          <div className="step-in flex items-start justify-between gap-3 border border-sig-warn bg-sig-warn/15 p-2.5 text-xs text-sig-warn">
+            <p role="status" aria-live="polite" className="min-w-0 flex-1 break-words">
+              {latestBanner.message}
+            </p>
+            <button
+              type="button"
+              onClick={() => setLatestBanner(null)}
+              className="btn min-h-7 px-2"
+              aria-label="Dismiss alert banner"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
-        {/* Centre (hero): the reasoning chain, ending in the answer */}
-        <main className="order-first min-w-0 space-y-4 lg:order-none" aria-label="Agent reasoning chain">
+      {/* Grid: reasoning chain (hero, scrolls with the page) · sticky instruments.
+          Below xl the instruments stack above the trace. */}
+      <div className="grid grid-cols-1 items-start gap-4 px-5 pb-6 pt-4 xl:grid-cols-[minmax(0,1fr)_540px]">
+        <main className="min-w-0 space-y-4" aria-label="Agent reasoning chain">
           <TracePanel
             steps={state.steps}
             status={state.status}
@@ -646,19 +642,13 @@ export default function App() {
           />
         </main>
 
-        {/* Right Rail: Globe + Ranked Pass Cards + Sky-Dome & Cloud/Doppler */}
+        {/* Instruments: pass list on top of the two visuals it drives, so the
+            selector and its result are on screen together. Sticky at xl and
+            capped to the viewport; scrolls inside on short screens. */}
         <aside
-          className="grid min-w-0 grid-cols-1 items-start gap-4 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1"
+          className="order-first min-w-0 space-y-4 xl:sticky xl:top-4 xl:order-none xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto"
           aria-label="Orbital instruments"
         >
-          <GlobePanel
-            mode={state.mode}
-            location={state.location}
-            passes={state.passes}
-            selectedPass={selectedPass}
-            livePosition={isReplay ? null : livePos}
-          />
-
           <PassCards
             key={state.runId ?? 'idle'}
             passes={state.passes}
@@ -667,11 +657,33 @@ export default function App() {
             selectedPassId={selectedPass?.pass_id ?? null}
             onSelectPass={(passId) => {
               dispatch({ type: 'SELECT_PASS', passId });
-              triggerStepPulse(state.scoreStepId);
+              // Below xl the instruments are not sticky, so scrolling to the
+              // score step would push the globe and sky dome off screen.
+              triggerStepPulse(
+                state.scoreStepId,
+                window.matchMedia('(min-width: 80rem)').matches
+              );
             }}
           />
 
-          <SkyDomeSvg selectedPass={selectedPass} />
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <GlobePanel
+                mode={state.mode}
+                location={state.location}
+                passes={state.passes}
+                selectedPass={selectedPass}
+                livePosition={isReplay ? null : livePos}
+              />
+              <SkyDomeSvg selectedPass={selectedPass} />
+            </div>
+            {selectedPass && (
+              <p className="font-mono text-xs font-medium text-beam">
+                Selected: {selectedPass.pass_id} · {selectedPass.culmination_local}
+              </p>
+            )}
+          </div>
+
           <CloudDopplerSvg
             passes={state.passes}
             selectedPass={selectedPass}
@@ -680,6 +692,34 @@ export default function App() {
           />
         </aside>
       </div>
+
+      <AlertsPanel
+        open={alertsOpen}
+        onClose={() => setAlertsOpen(false)}
+        rules={rules}
+        deliveries={deliveries}
+        settings={notifSettings}
+        onDeleteRule={async (id) => {
+          await deleteAlert(id);
+          await refreshAlerts();
+        }}
+        onSaveNtfy={async (topic) => {
+          const updated = await updateNotificationSettings(topic);
+          setNotifSettings((prev) => ({
+            ntfy_topic: updated.ntfy_topic,
+            ntfy_configured: updated.ntfy_configured,
+            discord_configured: prev?.discord_configured ?? false,
+          }));
+        }}
+        onSimulate={async () => {
+          const delivery = await simulateAlert();
+          setLatestBanner(delivery);
+          await refreshAlerts();
+        }}
+        onTestPush={async (channel) => {
+          await sendTestPush(channel);
+        }}
+      />
 
       <ExportDialog
         open={exportOpen}
