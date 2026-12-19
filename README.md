@@ -65,7 +65,7 @@ All four curated presets were executed live against `gemini-3.8-flash` (the veri
 ## Architecture
 
 - **Backend (`backend/`):** Python 3.13 + `uv`, FastAPI, async `google-genai` ReAct loop (full multi-turn `types.Content` history on every iteration, `response_mime_type="application/json"`, strict `raw_decode` parser), `skyfield` (`load.timescale(builtin=True)`) + C-accelerated `sgp4`, Meeus Ch. 25 solar/shadow geometry, SQLite (`aiosqlite`, WAL mode) for runs/events/artifacts/cache/alerts, buffered SSE (`Last-Event-ID`), and a background `asyncio` 1 Hz satellite tracker & 5 s alert watcher.
-- **Frontend (`frontend/`):** React 19, TypeScript, Vite 6 (same-origin `/api` proxy, no permissive CORS), Tailwind CSS v4, `globe.gl` 3D orbital globe, pure SVG polar sky-dome and hourly cloud/Doppler charts, shared live/replay `runReducer`, Bare LLM comparison view, Alerts panel, and Export grading bundle `<dialog>`.
+- **Frontend (`frontend/`):** React 19, TypeScript, Vite 6 (same-origin `/api` proxy, no permissive CORS), Tailwind CSS v4. The page reads question → reasoning → answer: a mission command bar with preset chips; the agent reasoning chain (each step shows its Thought, the Action with the tool's arguments, and the Observation) ending in the final answer, rendered as Markdown with `[step_N]` evidence links; a step graph of how artifacts flow between tools (`@xyflow/react`); a ranked pass table with score bars; a `globe.gl` 3D globe with pure SVG sky dome and cloud/Doppler charts; the Bare LLM comparison (on by default); a Watchers & Alerts drawer; and the Export grading bundle `<dialog>`. Live and replay modes share `runReducer`, and `VITE_STATIC_REPLAY=1` builds the read-only replay site.
 
 ## Quick Start
 
@@ -145,11 +145,11 @@ npm run build
 
 ## 3–4 Minute YouTube Demo Runbook
 
-1. **Mission Control overview (20 s):** Show `http://127.0.0.1:5173` with the 3D globe tracking the live ISS marker at 1 Hz and explain the 3-panel layout (controls/alerts, telemetry visuals, streaming agent trace).
-2. **Optical pass + Bare LLM contrast (60 s):** Enable **Compare bare LLM**, run Preset 1 (**ISS optical pass (Pune)**), watch the ReAct thoughts/tool calls stream in real time, click a pass card to sync the Globe/Sky-Dome/Cloud chart, click `[step_N]` evidence pills, and contrast the Bare LLM reply against SkyWatch's SGP4 + shadow + cloud metrics.
+1. **Mission Control overview (20 s):** Show `http://127.0.0.1:5173` with the 3D globe tracking the live ISS marker at 1 Hz and explain the layout: the mission command bar on top, the agent reasoning chain and step graph in the main column, and the instruments column (ranked passes, globe, sky dome, cloud/Doppler).
+2. **Optical pass + Bare LLM contrast (60 s):** With **Compare bare LLM** on (the default), run Preset 1 (**ISS optical pass (Pune)**), watch each step's thought, tool call and result stream into the reasoning chain, click a row in the ranked pass table to sync the Globe/Sky-Dome/Cloud chart, click `[step_N]` evidence links under the final answer, and contrast the Bare LLM reply against SkyWatch's SGP4 + shadow + cloud metrics.
 3. **Radio Doppler mode (45 s):** Run Preset 2 (**ISS radio Doppler (145.8 MHz)**) to show the agent skipping weather in radio mode and plotting the S-curve RF Doppler shift from +3.3 kHz to −3.3 kHz.
-4. **Self-correction + Background Alert (50 s):** Run Preset 4 (**Pass countdown + ntfy alert**) to highlight live `SELF-CORRECTED` badges (`ISS` disambiguation, optical→radio, unconfigured `ntfy`→`in_app`), see the armed rule appear in **Watchers & Alerts**, and click **Simulate trigger** (or **Test ntfy push** if a topic slug is configured).
-5. **Replay & Grading Export (30 s):** Click **Export grading bundle** to show `run.jsonl`, `transcript.md`, and the auto-generated README tool matrix, then trigger **Replay** on a saved run to show deterministic `REPLAY` playback.
+4. **Self-correction + Background Alert (50 s):** Run Preset 4 (**Pass countdown + ntfy alert**) to highlight live `SELF-CORRECTED` badges (`ISS` disambiguation, optical→radio, unconfigured `ntfy`→`in_app`), see the armed count on the header's **Alerts** button, open the **Watchers & Alerts** drawer, and click **Simulate trigger** (or **Test ntfy push** if a topic slug is configured).
+5. **Replay & Grading Export (30 s):** Click **Export grading bundle** to show `run.jsonl`, `transcript.md`, and the auto-generated README tool matrix, then pick a run from **Replay saved run…** to show deterministic `REPLAY` playback (the same playback the public replay site uses).
 
 ## Scientific Disclaimers & Asset Attribution
 
