@@ -21,3 +21,6 @@ frontend/dist/
 
 # OS
 .DS_Store
+
+# Temporary Claude Design upload bundle
+design-handoff/
