@@ -223,6 +223,30 @@ export default function App() {
     }
   }, []);
 
+  // The header brand links home: back to Mission Control, at the top.
+  // Modified clicks (new tab, etc.) keep the link's default behaviour.
+  useEffect(() => {
+    const el = brandRef.current;
+    if (!el) return;
+    const onClick = (e: MouseEvent) => {
+      const onBrand = e
+        .composedPath()
+        .some((n) => n instanceof HTMLAnchorElement && n.classList.contains('brand'));
+      if (!onBrand || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      e.preventDefault();
+      if (explainerOpenRef.current) {
+        consoleScrollRef.current = 0;
+        closeExplainer();
+      } else {
+        window.scrollTo(0, 0);
+      }
+    };
+    el.addEventListener('click', onClick);
+    return () => el.removeEventListener('click', onClick);
+  }, [closeExplainer]);
+
   // The explainer replaces the console in the page flow: start it at the top,
   // and put the console back where it was on the way out.
   const explainerMountedRef = useRef(false);

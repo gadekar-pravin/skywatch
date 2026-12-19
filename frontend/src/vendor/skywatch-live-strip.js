@@ -33,6 +33,10 @@
  *   stale-after  seconds without update → STALE   default 15
  *   brand-only   boolean; hide badge, track and readout (no data source)
  *
+ * HOME LINK
+ *   The logo + name is a link (part="brand", href "./"). Host pages can
+ *   intercept its click, e.g. to return to their home view without a reload.
+ *
  * MOTION
  *   All CSS animation stops under prefers-reduced-motion: reduce.
  *   The readout and clock keep updating (they are data, not decoration).
@@ -104,7 +108,9 @@
       font-family: var(--sw-mono);
       color: var(--sw-text);
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+    .brand:hover .name strong { color: var(--sw-amber); }
+    .brand:focus-visible { outline: 2px solid var(--sw-amber); outline-offset: 4px; }
     .logo { position: relative; width: 40px; height: 40px; transform: rotate(-20deg); flex: none; }
     .logo svg { position: absolute; inset: 0; z-index: 0; }
     .planet {
@@ -185,7 +191,7 @@
   `;
 
   const BRAND_HTML = `
-    <div class="brand">
+    <a class="brand" part="brand" href="./" title="Back to Mission Control">
       <div class="logo" aria-hidden="true">
         <svg width="40" height="40" viewBox="0 0 40 40">
           <ellipse cx="20" cy="20" rx="17" ry="6.5" fill="none" stroke="var(--sw-orbit)" stroke-width="1"></ellipse>
@@ -194,7 +200,7 @@
         <div class="moon"></div>
       </div>
       <div class="name"><strong>skywatch</strong><span>mission control</span></div>
-    </div>
+    </a>
     <div class="live">
       <span class="badge"><span class="dot" aria-hidden="true"></span><span class="badge-text">TRACKING</span></span>
       <div class="track" aria-hidden="true">
