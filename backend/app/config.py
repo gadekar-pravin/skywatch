@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     host: str = Field(default="127.0.0.1", alias="SKYWATCH_HOST")
     port: int = Field(default=8000, alias="SKYWATCH_PORT")
     db_path: str = Field(default="backend/data/skywatch.db", alias="SKYWATCH_DB_PATH")
+    logs_dir_path: str = Field(default="logs", alias="SKYWATCH_LOGS_DIR")
     user_agent: str = "SkyWatch-MissionControl/0.1 (edu-agentic-planner)"
 
     @property
@@ -37,7 +38,10 @@ class Settings(BaseSettings):
 
     @property
     def logs_dir(self) -> Path:
-        return REPO_ROOT / "logs"
+        p = Path(self.logs_dir_path)
+        if p.is_absolute():
+            return p
+        return REPO_ROOT / p
 
 
 def load_settings() -> Settings:

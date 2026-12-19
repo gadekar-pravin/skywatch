@@ -119,9 +119,130 @@ class Database:
     # --- Startup hygiene ---
     async def mark_stale_runs_failed(self) -> int:
         async with self._write_lock:
+            cur_ids = await self.conn.execute(
+                "SELECT run_id FROM runs WHERE status = 'running'"
+            )
+            stale_ids = [str(r["run_id"]) for r in await cur_ids.fetchall()]
+            if not stale_ids:
+                return 0
+            now_iso = utc_now_iso()
+            for run_id in stale_ids:
+                seq_cur = await self.conn.execute(
+                    "SELECT COALESCE(MAX(seq), 0) AS max_seq FROM run_events WHERE run_id = ?",
+                    (run_id,),
+                )
+                row = await seq_cur.fetchone()
+                next_seq = int(row["max_seq"]) + 1 if row else 1
+                env = {
+                    "run_id": run_id,
+                    "seq": next_seq,
+                    "ts": now_iso,
+                    "type": "run_failed",
+                    "payload": {
+                        "code": "SERVER_RESTART",
+                        "message": "Run was interrupted by a server restart.",
+                    },
+                }
+                await self.conn.execute(
+                    """
+                    INSERT INTO run_events (run_id, seq, event_type, payload_json, created_at)
+                    VALUES (?, ?, 'run_failed', ?, ?)
+                    """,
+                    (run_id, next_seq, json.dumps(env), now_iso),
+                )
             cur = await self.conn.execute(
                 "UPDATE runs SET status = 'failed', ended_at = ? WHERE status = 'running'",
-                (utc_now_iso(),),
+                (now_iso,),
+            )
+            await self.conn.commit()
+            return cur.rowcount
+
+    # --- Runs & Run Events ---
+    async def create_run(
+        self, run_id: str, prompt: str, model: str, started_at: str | None = None
+    ) -> None:
+        async with self._write_lock:
+            await self.conn.execute(
+                """
+                INSERT INTO runs (run_id, prompt, model, status, started_at)
+                VALUES (?, ?, ?, 'running', ?)
+                """,
+                (run_id, prompt, model, started_at or utc_now_iso()),
+            )
+            await self.conn.commit()
+
+    async def finish_run(self, run_id: str, status: str) -> None:
+        async with self._write_lock:
+            await self.conn.execute(
+                "UPDATE runs SET status = ?, ended_at = ? WHERE run_id = ?",
+                (status, utc_now_iso(), run_id),
+            )
+            await self.conn.commit()
+
+    async def get_run(self, run_id: str) -> dict[str, Any] | None:
+        cur = await self.conn.execute("SELECT * FROM runs WHERE run_id = ?", (run_id,))
+        row = await cur.fetchone()
+        return dict(row) if row is not None else None
+
+    async def list_runs(self, limit: int = 30) -> list[dict[str, Any]]:
+        cur = await self.conn.execute(
+            "SELECT * FROM runs ORDER BY started_at DESC LIMIT ?", (limit,)
+        )
+        rows = await cur.fetchall()
+        return [dict(r) for r in rows]
+
+    async def append_run_event(
+        self,
+        run_id: str,
+        seq: int,
+        event_type: str,
+        envelope: dict[str, Any],
+    ) -> None:
+        async with self._write_lock:
+            await self.conn.execute(
+                """
+                INSERT INTO run_events (run_id, seq, event_type, payload_json, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (run_id, seq, event_type, json.dumps(envelope), envelope.get("ts") or utc_now_iso()),
+            )
+            await self.conn.commit()
+
+    async def get_run_events(
+        self, run_id: str, after_seq: int = 0
+    ) -> list[dict[str, Any]]:
+        cur = await self.conn.execute(
+            """
+            SELECT seq, event_type, payload_json, created_at
+            FROM run_events
+            WHERE run_id = ? AND seq > ?
+            ORDER BY seq ASC
+            """,
+            (run_id, after_seq),
+        )
+        rows = await cur.fetchall()
+        return [json.loads(r["payload_json"]) for r in rows]
+
+    async def get_run_artifacts(self, run_id: str) -> dict[str, dict[str, Any]]:
+        cur = await self.conn.execute(
+            "SELECT artifact_id, kind, payload_json FROM artifacts WHERE run_id = ?",
+            (run_id,),
+        )
+        rows = await cur.fetchall()
+        return {
+            r["artifact_id"]: {"kind": r["kind"], "payload": json.loads(r["payload_json"])}
+            for r in rows
+        }
+
+    async def expire_old_alert_rules(self, now_iso: str) -> int:
+        async with self._write_lock:
+            cur = await self.conn.execute(
+                """
+                UPDATE alert_rules
+                SET active = 0
+                WHERE active = 1 AND expires_at IS NOT NULL AND expires_at <= ?
+                """,
+                (now_iso,),
             )
             await self.conn.commit()
             return cur.rowcount
@@ -202,6 +323,13 @@ class Database:
         cur = await self.conn.execute("SELECT value FROM app_settings WHERE key = ?", (key,))
         row = await cur.fetchone()
         return str(row["value"]) if row is not None else None
+
+    async def resolve_ntfy_topic(self, env_default: str) -> str:
+        """Return stored topic if explicitly set (including '' to disable), else env default."""
+        stored = await self.get_setting("ntfy_topic")
+        if stored is not None:
+            return stored.strip()
+        return env_default.strip()
 
     async def set_setting(self, key: str, value: str) -> None:
         async with self._write_lock:

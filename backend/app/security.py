@@ -51,6 +51,7 @@ class SecretRedactor:
         ntfy_topic: str = "",
     ) -> None:
         self._secrets: list[tuple[str, str]] = []
+        self._short_topic_re: re.Pattern[str] | None = None
         self.update_secrets(
             api_key=api_key,
             discord_webhook_url=discord_webhook_url,
@@ -88,11 +89,16 @@ class SecretRedactor:
                 for k, v in existing.items()
                 if v not in ("[REDACTED_NTFY_TOPIC]", "[REDACTED_NTFY_URL]")
             }
+            self._short_topic_re = None
             cleaned_topic = ntfy_topic.strip()
             if cleaned_topic:
                 existing[f"https://ntfy.sh/{cleaned_topic}"] = "[REDACTED_NTFY_URL]"
                 if len(cleaned_topic) >= 6:
                     existing[cleaned_topic] = "[REDACTED_NTFY_TOPIC]"
+                else:
+                    self._short_topic_re = re.compile(
+                        rf"(?<![A-Za-z0-9_-]){re.escape(cleaned_topic)}(?![A-Za-z0-9_-])"
+                    )
         # Replace longer strings first so full URLs are scrubbed before substrings
         self._secrets = sorted(existing.items(), key=lambda item: len(item[0]), reverse=True)
 
@@ -101,6 +107,8 @@ class SecretRedactor:
         for secret, placeholder in self._secrets:
             if secret and secret in result:
                 result = result.replace(secret, placeholder)
+        if self._short_topic_re is not None:
+            result = self._short_topic_re.sub("[REDACTED_NTFY_TOPIC]", result)
         result = GENERIC_DISCORD_RE.sub("[REDACTED_DISCORD_WEBHOOK]", result)
         result = GENERIC_GEMINI_KEY_RE.sub("[REDACTED_API_KEY]", result)
         return result

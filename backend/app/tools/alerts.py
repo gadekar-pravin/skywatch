@@ -86,8 +86,8 @@ async def _check_channel_configured(channel: str, ctx: RunContext) -> ToolOutput
     if channel == "in_app":
         return None
     if channel == "ntfy":
-        topic = await ctx.db.get_setting("ntfy_topic") or ctx.settings.ntfy_topic
-        if not topic or not topic.strip():
+        topic = await ctx.db.resolve_ntfy_topic(ctx.settings.ntfy_topic)
+        if not topic:
             return make_error(
                 "VALIDATION_ERROR",
                 "Channel 'ntfy' is not configured yet.",
