@@ -1,0 +1,77 @@
+import Markdown from 'react-markdown';
+import type { TraceStep } from '../types';
+
+interface MissionResultProps {
+  /** the final step of the chain (kind 'final', with an answer) */
+  step: TraceStep;
+  stepNumber: number;
+  totalMs: number | null;
+  pulsed: boolean;
+  onJumpToStep: (stepId: string) => void;
+}
+
+/** The last link of the reasoning chain: the agent's answer, styled apart
+ *  from the tool steps so it is easy to find. */
+export function MissionResult({
+  step,
+  stepNumber,
+  totalMs,
+  pulsed,
+  onJumpToStep,
+}: MissionResultProps) {
+  return (
+    <section
+      id="mission-result"
+      aria-labelledby="h-result"
+      className={`mb-3 min-w-0 flex-1 scroll-mt-4 border border-line border-l-[3px] border-l-sig-final bg-[#0b1220] px-5 py-4 ${
+        pulsed ? 'step-pulse' : ''
+      }`}
+    >
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h3
+          id="h-result"
+          className="font-display text-sm font-semibold uppercase tracking-[0.14em] text-sig-final"
+        >
+          <span className="mr-2 font-mono text-xs text-dim">
+            {String(stepNumber).padStart(2, '0')}
+          </span>
+          Final Answer
+        </h3>
+        <span className="font-mono text-xs text-mute">
+          {step.stepId}
+          {totalMs !== null && ` · run ${(totalMs / 1000).toFixed(1)} s`}
+        </span>
+      </div>
+
+      {step.thought && (
+        <p className="mb-3 text-[13px] italic leading-relaxed text-mute">
+          {step.thought}
+        </p>
+      )}
+
+      <div className="answer-md max-w-[80ch] text-[15px] leading-7 text-ink">
+        {/* LLM text: raw HTML is not rendered, and images are dropped so the
+            answer cannot load remote URLs. */}
+        <Markdown disallowedElements={['img']} unwrapDisallowed>
+          {step.answer}
+        </Markdown>
+      </div>
+
+      {step.evidenceRefs && step.evidenceRefs.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
+          <span className="lbl mr-1">Evidence</span>
+          {step.evidenceRefs.map((ref) => (
+            <button
+              key={ref}
+              type="button"
+              onClick={() => onJumpToStep(ref)}
+              className="btn min-h-7 px-2"
+            >
+              [{ref}]
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

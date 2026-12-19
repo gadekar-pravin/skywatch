@@ -63,6 +63,9 @@ export default function App() {
   const [pulsedStepId, setPulsedStepId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  // The prompt of the run on screen; the command bar shrinks to echo it.
+  const [runPrompt, setRunPrompt] = useState<string | null>(null);
+  const [editingPrompt, setEditingPrompt] = useState(false);
 
   const closeRunStreamRef = useRef<(() => void) | null>(null);
   const sessionTokenRef = useRef(0);
@@ -141,16 +144,16 @@ export default function App() {
 
   const triggerStepPulse = useCallback((stepId: string | null) => {
     if (!stepId) return;
-    const node = document.getElementById(`trace-${stepId}`);
-    if (node) {
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      node.scrollIntoView({
-        block: 'nearest',
-        behavior: reduced ? 'auto' : 'smooth',
-      });
-    }
     setPulsedStepId(null);
     window.requestAnimationFrame(() => {
+      const node = document.getElementById(`trace-${stepId}`);
+      if (node) {
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        node.scrollIntoView({
+          block: 'nearest',
+          behavior: reduced ? 'auto' : 'smooth',
+        });
+      }
       setPulsedStepId(stepId);
       if (pulseTimerRef.current !== null) {
         window.clearTimeout(pulseTimerRef.current);
@@ -182,6 +185,8 @@ export default function App() {
       });
       if (myToken !== sessionTokenRef.current) return;
       dispatch({ type: 'RESET', mode: 'live', runId: run_id });
+      setRunPrompt(prompt);
+      setEditingPrompt(false);
       closeRunStreamRef.current = openRunStream(
         run_id,
         (env) => {
@@ -228,6 +233,8 @@ export default function App() {
       if (myToken !== sessionTokenRef.current) return;
       setPromptInput(run.prompt);
       dispatch({ type: 'RESET', mode: 'replay', runId });
+      setRunPrompt(run.prompt);
+      setEditingPrompt(false);
 
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const delayMs =
@@ -273,6 +280,8 @@ export default function App() {
     ? state.weather?.kp ?? null
     : state.weather?.kp ?? liveKp;
   const isRunning = starting || (state.status === 'running' && state.mode === 'live');
+  const showPromptEditor = editingPrompt || runPrompt === null;
+  const activePreset = presets.find((p) => p.preset_id === activePresetId) ?? null;
 
 
   // Presentation-only values for the header Kp gauge (no state involved)
@@ -371,7 +380,7 @@ export default function App() {
 
         <div className="flex flex-wrap items-center gap-2">
           {state.mode === 'replay' ? (
-            <span className="chip chip-solid-warn min-h-9 px-3">
+            <span className="chip min-h-9 border-sig-warn px-3 text-sig-warn">
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
                 <path
                   d="M2 6a4 4 0 1 0 1.2-2.8M2 1.5v2.2h2.2"
@@ -456,97 +465,132 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mission Control Grid: controls · trace (hero) · orbital instruments */}
-      <div className="grid grid-cols-1 items-start gap-4 px-5 pb-6 pt-4 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_390px]">
-        {/* Left Rail: Mission, Presets, Watchers */}
-        <aside className="min-w-0 space-y-4" aria-label="Mission controls">
-          <section className="hud space-y-2.5 p-3.5" aria-labelledby="h-mission">
-            <h2 id="h-mission" className="hud-title">
-              Mission Prompt
-            </h2>
+      {/* Command bar: the question. Full editor when idle, a one-line echo of
+          the run's prompt once a run is on screen. */}
+      <section
+        aria-labelledby="h-mission"
+        className="border-b border-line bg-deck/70 px-5 py-4"
+      >
+        <h2 id="h-mission" className="sr-only">
+          Mission prompt
+        </h2>
+        {showPromptEditor ? (
+          <div className="space-y-3">
             <label htmlFor="mission-prompt" className="lbl block">
-              Ask SkyWatch agent
+              Ask the SkyWatch agent
             </label>
-            <textarea
-              id="mission-prompt"
-              rows={4}
-              value={promptInput}
-              onChange={(e) => {
-                setPromptInput(e.target.value);
-                setActivePresetId(null);
-              }}
-              placeholder="Ask SkyWatch to plan an ISS optical pass, compute RF Doppler shift, or arm a sky alert…"
-              className="field w-full resize-y p-2.5 text-[13px] leading-relaxed"
-            />
-            <button
-              type="button"
-              disabled={isRunning || !promptInput.trim()}
-              onClick={() => void handleStartMission()}
-              className="btn btn-primary min-h-11 w-full font-display text-sm uppercase tracking-[0.16em]"
-            >
-              {isRunning ? (
-                <>
-                  <span className="blink" aria-hidden="true">
-                    ●
-                  </span>
-                  Mission running…
-                </>
-              ) : (
-                'Run Mission'
-              )}
-            </button>
-            {startError && (
-              <p className="text-xs text-sig-err" role="alert">
-                {startError}
-              </p>
-            )}
-          </section>
-
-          <section className="hud space-y-2 p-3.5" aria-labelledby="h-presets">
-            <h2 id="h-presets" className="hud-title">
-              Curated Demo Presets
-            </h2>
-            <div className="space-y-2">
-              {presets.map((p, i) => {
-                const isActive = activePresetId === p.preset_id;
-                return (
+            <div className="flex flex-col gap-3 md:flex-row md:items-stretch">
+              <textarea
+                id="mission-prompt"
+                rows={2}
+                value={promptInput}
+                onChange={(e) => {
+                  setPromptInput(e.target.value);
+                  setActivePresetId(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    void handleStartMission();
+                  }
+                }}
+                placeholder="Ask SkyWatch to plan an ISS optical pass, compute RF Doppler shift, or arm a sky alert…"
+                className="field min-h-[68px] flex-1 resize-y px-4 py-3 text-[16px] leading-relaxed"
+              />
+              <div className="flex gap-2 md:w-[200px] md:flex-col">
+                <button
+                  type="button"
+                  disabled={isRunning || !promptInput.trim()}
+                  onClick={() => void handleStartMission()}
+                  className="btn btn-primary min-h-12 flex-1 font-display text-sm uppercase tracking-[0.16em]"
+                >
+                  {isRunning ? (
+                    <>
+                      <span className="blink" aria-hidden="true">
+                        ●
+                      </span>
+                      Running…
+                    </>
+                  ) : (
+                    'Run Mission'
+                  )}
+                </button>
+                {runPrompt !== null && (
                   <button
-                    key={p.preset_id}
                     type="button"
-                    disabled={isRunning}
-                    aria-pressed={isActive}
-                    onClick={() => {
-                      setPromptInput(p.prompt);
-                      setActivePresetId(p.preset_id);
-                      void handleStartMission(p.prompt, p.preset_id);
-                    }}
-                    className={`flex w-full cursor-pointer gap-2.5 border p-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                      isActive
-                        ? 'border-beam bg-beam/10'
-                        : 'border-line bg-void hover:border-edge'
-                    }`}
+                    onClick={() => setEditingPrompt(false)}
+                    className="btn"
                   >
-                    <span
-                      className={`font-mono text-xs font-bold ${
-                        isActive ? 'text-beam' : 'text-dim'
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </div>
+            {presets.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="lbl mr-1">Presets</span>
+                {presets.map((p) => {
+                  const isActive = activePresetId === p.preset_id;
+                  return (
+                    <button
+                      key={p.preset_id}
+                      type="button"
+                      disabled={isRunning}
+                      aria-pressed={isActive}
+                      title={p.hint}
+                      onClick={() => {
+                        setPromptInput(p.prompt);
+                        setActivePresetId(p.preset_id);
+                        void handleStartMission(p.prompt, p.preset_id);
+                      }}
+                      className={`btn min-h-8 px-3 font-sans text-[12.5px] ${
+                        isActive ? 'border-beam text-beam' : 'text-mute'
                       }`}
                     >
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[13px] font-semibold text-white">
-                        {p.label}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-mute">
-                        {p.hint}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+                      {p.label}
+                    </button>
+                  );
+                })}
+                {activePreset && (
+                  <span className="text-xs text-dim">{activePreset.hint}</span>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="lbl">Mission</span>
+            <p className="line-clamp-2 min-w-0 flex-1 text-[16px] leading-snug text-white">
+              {runPrompt}
+            </p>
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={() => setEditingPrompt(true)}
+              className="btn"
+            >
+              New mission
+            </button>
+          </div>
+        )}
+        {startError && (
+          <p className="mt-2 text-xs text-sig-err" role="alert">
+            {startError}
+          </p>
+        )}
+      </section>
 
+      {/* Grid: watchers · result + trace (hero) · orbital instruments */}
+      <div className="grid grid-cols-1 items-start gap-4 px-5 pb-6 pt-4 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_360px]">
+        {/* Left rail: watchers, dimmed while a run is on so the trace leads */}
+        <aside
+          className={`min-w-0 space-y-4 transition-opacity ${
+            state.status === 'running'
+              ? 'opacity-55 focus-within:opacity-100 hover:opacity-100'
+              : ''
+          }`}
+          aria-label="Watchers and alerts"
+        >
           <AlertsPanel
             rules={rules}
             deliveries={deliveries}
@@ -575,8 +619,21 @@ export default function App() {
           />
         </aside>
 
-        {/* Centre (hero): Bare LLM Diff + Live Reasoning & Tool Trace */}
-        <main className="min-w-0 space-y-4" aria-label="Agent reasoning trace">
+        {/* Centre (hero): the reasoning chain, ending in the answer */}
+        <main className="order-first min-w-0 space-y-4 lg:order-none" aria-label="Agent reasoning chain">
+          <TracePanel
+            steps={state.steps}
+            status={state.status}
+            iteration={state.iteration}
+            maxIterations={state.maxIterations}
+            totalMs={state.totalMs}
+            selfCorrections={state.selfCorrections}
+            model={state.model || selectedModel}
+            pulsedStepId={pulsedStepId}
+            errorMessage={state.errorMessage}
+            onJumpToStep={(stepId) => triggerStepPulse(stepId)}
+          />
+
           <BareLlmDiff
             visible={compareBare || state.bareResult !== null}
             bareResult={state.bareResult}
@@ -586,20 +643,6 @@ export default function App() {
             weather={state.weather}
             score={state.score}
             status={state.status}
-          />
-
-          <TracePanel
-            steps={state.steps}
-            status={state.status}
-            iteration={state.iteration}
-            maxIterations={state.maxIterations}
-            totalMs={state.totalMs}
-            selfCorrections={state.selfCorrections}
-            model={state.model || selectedModel}
-            mode={state.mode}
-            errorMessage={state.errorMessage}
-            pulsedStepId={pulsedStepId}
-            onJumpToStep={(stepId) => triggerStepPulse(stepId)}
           />
         </main>
 

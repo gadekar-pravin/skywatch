@@ -261,8 +261,8 @@ export function GlobePanel({
             Orbital Globe
           </h2>
           {mode === 'replay' ? (
-            <span className="chip chip-solid-warn">
-              REPLAY · Live ticker paused
+            <span className="chip border-edge text-mute">
+              Live ticker paused
             </span>
           ) : livePosition ? (
             <span className="chip border-beam text-beam normal-case tracking-normal">

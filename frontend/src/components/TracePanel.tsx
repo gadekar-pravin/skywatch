@@ -1,5 +1,5 @@
-import Markdown from 'react-markdown';
 import type { TraceStep } from '../types';
+import { MissionResult } from './MissionResult';
 
 interface TracePanelProps {
   steps: TraceStep[];
@@ -9,7 +9,6 @@ interface TracePanelProps {
   totalMs: number | null;
   selfCorrections: number;
   model: string;
-  mode: 'idle' | 'live' | 'replay';
   errorMessage: string | null;
   pulsedStepId: string | null;
   onJumpToStep: (stepId: string) => void;
@@ -81,6 +80,40 @@ function statusLook(status: TraceStep['status']): StatusLook {
   }
 }
 
+function errorCode(observation: unknown): string | undefined {
+  if (typeof observation !== 'object' || observation === null) return undefined;
+  const code = (observation as { error?: { code?: unknown } }).error?.code;
+  return typeof code === 'string' ? code : undefined;
+}
+
+/** NO_QUALIFYING_PASSES is a valid "nothing matched" result, not a failure:
+ *  keep the error shape and icon, but show it in amber instead of red. */
+function stepLook(s: TraceStep): StatusLook {
+  const look = statusLook(s.status);
+  if (s.status !== 'ERROR' || errorCode(s.observation) !== 'NO_QUALIFYING_PASSES') {
+    return look;
+  }
+  return {
+    ...look,
+    chip: 'border-sig-warn bg-sig-warn text-void',
+    node: 'rounded-none border-sig-warn bg-sig-warn/15 text-sig-warn',
+    strip: 'border-sig-warn bg-sig-warn/15 text-sig-warn',
+    card: 'border-sig-warn/50',
+    obs: 'text-sig-warn',
+  };
+}
+
+const ARTIFACT_ID = /^(geo|tle|pass|wx|score|alert)_\d+$/;
+
+/** One tool argument, artifact IDs highlighted so the data flow between
+ *  steps (pass_1 made in one step, read in the next) is visible. */
+function ArgValue({ value }: { value: unknown }) {
+  if (typeof value === 'string' && ARTIFACT_ID.test(value)) {
+    return <span className="text-beam">{value}</span>;
+  }
+  return <span className="text-ink">{JSON.stringify(value)}</span>;
+}
+
 function stepTitle(s: TraceStep): string {
   if (s.kind === 'final') return 'Final Answer';
   if (s.kind === 'format_error') return 'Format Retry';
@@ -95,7 +128,6 @@ export function TracePanel({
   totalMs,
   selfCorrections,
   model,
-  mode,
   errorMessage,
   pulsedStepId,
   onJumpToStep,
@@ -108,31 +140,29 @@ export function TracePanel({
         : status === 'failed'
           ? 'text-sig-err'
           : 'text-mute';
+  const hasAnswer = steps.some((s) => s.kind === 'final' && s.answer);
 
   return (
     <section className="space-y-3.5" aria-labelledby="h-trace">
-      <div className="hud space-y-3.5 border-beam/30 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <h2
-            id="h-trace"
-            className="font-display text-xl font-bold uppercase tracking-[0.12em] text-white"
-          >
-            Reasoning &amp; Tool Trace
-          </h2>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {mode === 'replay' && (
-              <span className="chip chip-solid-warn">REPLAY</span>
-            )}
-            {mode === 'live' && (
-              <span className="chip border-beam text-beam">
-                <span className="blink" aria-hidden="true">
-                  ●
-                </span>
-                LIVE
-              </span>
-            )}
-            <span className="chip border-edge text-dim">ReAct JSON</span>
+      <div className="hud hud-ticks space-y-3.5 border-beam/40 p-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2
+              id="h-trace"
+              className="font-display text-xl font-bold uppercase tracking-[0.12em] text-white"
+            >
+              Agent Reasoning Chain
+            </h2>
+            <p className="mt-0.5 text-xs text-mute">
+              Each step: the agent&apos;s thought, the tool it called with its
+              arguments, and the result it got back.
+            </p>
           </div>
+          {hasAnswer && (
+            <a href="#mission-result" className="btn min-h-8 text-sig-final">
+              Jump to answer ↓
+            </a>
+          )}
         </div>
 
         {status === 'idle' ? (
@@ -198,13 +228,15 @@ export function TracePanel({
         )}
 
         {steps.length > 0 && (
-          <div aria-hidden="true" className="flex gap-1">
+          <nav aria-label="Steps" className="flex gap-1">
             {steps.map((s, i) => {
-              const look = statusLook(s.status);
+              const look = stepLook(s);
               return (
-                <div
+                <a
                   key={s.stepId}
-                  className={`min-w-0 flex-1 border-t-[3px] px-2 py-1.5 ${look.strip}`}
+                  href={`#trace-${s.stepId}`}
+                  title={`${s.stepId} · ${stepTitle(s)} · ${s.status}`}
+                  className={`min-w-0 flex-1 border-t-[3px] px-2 py-1.5 hover:brightness-150 ${look.strip}`}
                 >
                   <div className="font-mono text-[11px] font-bold">
                     {String(i + 1).padStart(2, '0')}
@@ -212,11 +244,14 @@ export function TracePanel({
                   <div className="truncate font-mono text-[11px] text-body">
                     {stepTitle(s)}
                   </div>
-                </div>
+                </a>
               );
             })}
             {status === 'running' && (
-              <div className="blink min-w-0 flex-1 border-t-[3px] border-dashed border-dim px-2 py-1.5">
+              <div
+                aria-hidden="true"
+                className="blink min-w-0 flex-1 border-t-[3px] border-dashed border-dim px-2 py-1.5"
+              >
                 <div className="font-mono text-[11px] font-bold text-dim">
                   {String(steps.length + 1).padStart(2, '0')}
                 </div>
@@ -225,33 +260,25 @@ export function TracePanel({
                 </div>
               </div>
             )}
-          </div>
+          </nav>
         )}
       </div>
 
-      {errorMessage && (
-        <div
-          role="alert"
-          className="border border-sig-err bg-sig-err/10 p-3 text-xs text-[#ffb3a8]"
-        >
-          <span className="font-semibold text-sig-err">Run failed:</span>{' '}
-          {errorMessage}
-        </div>
-      )}
-
-      <ol
-        className="max-h-[960px] overflow-y-auto pr-1"
-        aria-live="polite"
-      >
-        {steps.map((s) => {
+      <ol aria-live="polite">
+        {steps.map((s, i) => {
           const isPulsed = pulsedStepId === s.stepId;
           const isFinal = s.kind === 'final';
-          const look = statusLook(s.status);
+          const look = stepLook(s);
+          const argEntries = Object.entries(s.args ?? {});
+          // Artifacts this step produced, unless the summary already names them
+          const madeIds = (s.artifactIds ?? []).filter(
+            (id) => !s.summary?.includes(id)
+          );
           return (
             <li
               key={s.stepId}
               id={`trace-${s.stepId}`}
-              className="step-in flex gap-3.5"
+              className="step-in flex scroll-mt-4 gap-3.5"
             >
               <div
                 aria-hidden="true"
@@ -271,103 +298,119 @@ export function TracePanel({
                     />
                   </svg>
                 </div>
-                <div className="w-0.5 flex-1 bg-line" />
+                {!isFinal && <div className="w-0.5 flex-1 bg-line" />}
               </div>
 
-              <div
-                className={`hud mb-3 min-w-0 flex-1 space-y-2.5 p-3.5 ${look.card} ${
-                  isPulsed ? 'step-pulse' : ''
-                }`}
-              >
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <span className="lbl">{s.stepId}</span>
-                  <span className="break-all font-mono text-[15px] font-bold text-white">
-                    {stepTitle(s)}
-                  </span>
-                  <span className={`chip ${look.chip}`}>{s.status}</span>
-                  {typeof s.latencyMs === 'number' && (
-                    <span className="ml-auto font-mono text-xs font-medium text-mute">
-                      {s.latencyMs} ms
+              {isFinal && s.answer ? (
+                <MissionResult
+                  step={s}
+                  stepNumber={i + 1}
+                  totalMs={totalMs}
+                  pulsed={isPulsed}
+                  onJumpToStep={onJumpToStep}
+                />
+              ) : (
+                <div
+                  className={`hud mb-3 min-w-0 flex-1 space-y-2.5 p-3.5 ${look.card} ${
+                    isPulsed ? 'step-pulse' : ''
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span className="font-mono text-xs font-bold text-dim">
+                      {String(i + 1).padStart(2, '0')}
                     </span>
-                  )}
-                </div>
+                    <span className="break-all font-mono text-[15px] font-bold text-white">
+                      {stepTitle(s)}
+                    </span>
+                    <span className={`chip ${look.chip}`}>{s.status}</span>
+                    {typeof s.latencyMs === 'number' && (
+                      <span className="ml-auto font-mono text-xs font-medium text-mute">
+                        {s.stepId} · {s.latencyMs} ms
+                      </span>
+                    )}
+                  </div>
 
-                {(s.thought || (s.summary && !isFinal)) && (
-                  <div className="grid grid-cols-1 items-baseline gap-x-3 gap-y-1.5 sm:grid-cols-[96px_minmax(0,1fr)]">
+                  <dl className="grid grid-cols-1 items-baseline gap-x-3 gap-y-2 sm:grid-cols-[104px_minmax(0,1fr)]">
                     {s.thought && (
                       <>
-                        <p className="lbl">Thought</p>
-                        <p className="text-[13px] italic text-body">
+                        <dt className="lbl">Thought</dt>
+                        <dd className="text-[13.5px] italic leading-relaxed text-body">
                           {s.thought}
-                        </p>
+                        </dd>
                       </>
                     )}
-                    {s.summary && !isFinal && (
+                    {s.kind === 'tool' && s.toolName && (
                       <>
-                        <p className="lbl">Observation</p>
-                        <p
+                        <dt className="lbl">Action</dt>
+                        <dd className="break-words border-l-2 border-edge bg-void/60 px-2.5 py-1.5 font-mono text-[12.5px] leading-relaxed">
+                          <span className="font-bold text-white">{s.toolName}</span>
+                          <span className="text-dim">(</span>
+                          {argEntries.map(([k, v], j) => (
+                            <span key={k} className="inline-block max-w-full">
+                              <span className="text-mute">{k}</span>
+                              <span className="text-dim">=</span>
+                              <ArgValue value={v} />
+                              {j < argEntries.length - 1 && (
+                                <span className="text-dim">, </span>
+                              )}
+                            </span>
+                          ))}
+                          <span className="text-dim">)</span>
+                        </dd>
+                      </>
+                    )}
+                    {s.summary && (
+                      <>
+                        <dt className="lbl">Observation</dt>
+                        <dd
                           className={`break-words font-mono text-[12.5px] font-medium leading-relaxed ${look.obs}`}
                         >
                           {s.summary}
-                        </p>
+                          {madeIds.length > 0 && (
+                            <span className="ml-2 whitespace-nowrap text-dim">
+                              → <span className="text-beam">{madeIds.join(', ')}</span>
+                            </span>
+                          )}
+                        </dd>
                       </>
                     )}
-                  </div>
-                )}
-
-                {isFinal && s.answer && (
-                  <div className="space-y-2.5">
-                    <div className="answer-md border-l-2 border-sig-final pl-3 text-[13px] leading-relaxed text-ink">
-                      {/* LLM text: raw HTML is not rendered, and images are
-                          dropped so the answer cannot load remote URLs. */}
-                      <Markdown disallowedElements={['img']} unwrapDisallowed>
-                        {s.answer}
-                      </Markdown>
-                    </div>
-                    {s.evidenceRefs && s.evidenceRefs.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        <span className="lbl">Evidence</span>
-                        {s.evidenceRefs.map((ref) => (
-                          <button
-                            key={ref}
-                            type="button"
-                            onClick={() => onJumpToStep(ref)}
-                            className="btn min-h-7 border-beam/60 px-2 text-beam hover:bg-beam/15"
-                          >
-                            [{ref}]
-                          </button>
-                        ))}
-                      </div>
+                    {s.status === 'RUNNING' && !s.summary && (
+                      <>
+                        <dt className="lbl">Observation</dt>
+                        <dd className="blink font-mono text-[12.5px] text-beam">
+                          waiting for tool result…
+                        </dd>
+                      </>
                     )}
-                  </div>
-                )}
+                  </dl>
 
-                {s.kind === 'tool' && (
-                  <details className="trace-details">
-                    <summary className="font-mono text-xs text-mute hover:text-white">
-                      Inspect JSON args &amp; tool result
-                    </summary>
-                    <pre
-                      role="region"
-                      aria-label={`JSON details for ${s.stepId}`}
-                      tabIndex={0}
-                      className="mt-2 max-h-60 overflow-auto border border-line bg-void p-2.5 font-mono text-xs text-body"
-                    >
-                      <code>
-                        {JSON.stringify(
-                          {
-                            tool_name: s.toolName,
-                            tool_arguments: s.args ?? {},
-                            tool_result: s.observation ?? null,
-                          },
-                          null,
-                          2
-                        )}
-                      </code>
-                    </pre>
-                  </details>
-                )}
-              </div>
+                  {s.kind === 'tool' && (
+                    <details className="trace-details">
+                      <summary className="font-mono text-xs text-mute hover:text-white">
+                        Raw JSON (arguments &amp; full tool result)
+                      </summary>
+                      <pre
+                        role="region"
+                        aria-label={`JSON details for ${s.stepId}`}
+                        tabIndex={0}
+                        className="mt-2 max-h-60 overflow-auto border border-line bg-void p-2.5 font-mono text-xs text-body"
+                      >
+                        <code>
+                          {JSON.stringify(
+                            {
+                              tool_name: s.toolName,
+                              tool_arguments: s.args ?? {},
+                              tool_result: s.observation ?? null,
+                            },
+                            null,
+                            2
+                          )}
+                        </code>
+                      </pre>
+                    </details>
+                  )}
+                </div>
+              )}
             </li>
           );
         })}
@@ -387,6 +430,19 @@ export function TracePanel({
           </li>
         )}
       </ol>
+
+      {errorMessage && (
+        <div
+          role="alert"
+          className="border border-sig-err bg-sig-err/10 p-3 text-[13px] text-[#ffb3a8]"
+        >
+          <span className="font-semibold text-sig-err">Run failed:</span>{' '}
+          {errorMessage}
+        </div>
+      )}
+      {status === 'completed' && !hasAnswer && !errorMessage && (
+        <p className="text-[13px] text-mute">The run ended without a final answer.</p>
+      )}
     </section>
   );
 }
