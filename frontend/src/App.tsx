@@ -56,7 +56,9 @@ export default function App() {
   const [selectedModel, setSelectedModel] = useState('gemini-3.8-flash');
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [promptInput, setPromptInput] = useState('');
-  const [compareBare, setCompareBare] = useState(false);
+  // On by default so each live run also records the no-tools baseline. The
+  // static replay site has no toggle; it shows the comparison when a run has one.
+  const [compareBare, setCompareBare] = useState(!IS_STATIC_REPLAY);
 
   const [savedRuns, setSavedRuns] = useState<RunSummary[]>([]);
   const [replaySpeed, setReplaySpeed] = useState<'1x' | '2x' | 'instant'>('2x');
