@@ -35,7 +35,7 @@ Approved UI reference: `skywatch-mockup.html` (interactive mockup, illustrative 
 | Clear name, described schema, helpful error | Pydantic models plus a standard error envelope with recovery hints (§4) |
 | Keep things simple | Single backend process, SQLite, no auth, local-first (§6) |
 | YouTube demo | 4 presets and a runbook (§8) |
-| GitHub repo, LLM logs, README tool table | One-click grading bundle export (§8) |
+| GitHub repo, LLM logs, README tool table | Redacted run logs auto-written to `logs/` (§8) |
 
 ## 2. Architecture and repository layout
 
@@ -105,7 +105,7 @@ skywatch/
 ├── .env.example, .gitignore, README.md, SPEC.md
 ```
 
-Frontend components: `GlobePanel`, `SkyDomeSvg`, `CloudDopplerSvg`, `PassCards`, `TracePanel`, `LlmIoPanel`, `BareLlmDiff`, `AlertsPanel`, `ExportDialog`.
+Frontend components: `GlobePanel`, `SkyDomeSvg`, `CloudDopplerSvg`, `PassCards`, `TracePanel`, `LlmIoPanel`, `BareLlmDiff`, `AlertsPanel`.
 
 ## 3. ReAct agent loop and LLM contract
 
@@ -381,14 +381,13 @@ Production version of the approved mockup. Stack: React, Vite, TypeScript, Tailw
 - **TracePanel**: step cards with tool name, status (`OK`, `ERROR`, `SELF-CORRECTED`, `FINAL`), latency, thought, a native `<details open>` "Full reasoning" block with Gemini's thought summary when present, summary, and native `<details>` for JSON. Final card shows clickable `[step_N]` evidence pills.
 - **BareLlmDiff**: side-by-side panel displaying the bare LLM's raw response alongside SkyWatch's structured pass metrics and tool provenance.
 - **AlertsPanel**: watchers, recent deliveries, `ntfy` slug validation, Simulate trigger, and explicit Test push, with labelled banners.
-- **ExportDialog**: native `<dialog>` with tabs for `run.jsonl`, `transcript.md`, README tool matrix, and a download button.
 - Accessibility: semantic landmarks, one `h1`, no colour-only state (every status has a text badge), 12 px minimum text, `prefers-reduced-motion` respected, keyboard operable.
 
 ## 8. Grading deliverables and demo runbook
 
-### Export bundle (`logs/run_<id>.*`)
+### Run logs (`logs/run_<id>.*`)
 
-- Auto-written on run completion (and downloadable via `/api/runs/{id}/export`):
+- Auto-written on run completion (also served by `/api/runs/{id}/export`; the UI has no export button):
   - `run_<id>.jsonl`: one line per step with `run_id`, `step`, `model`, redacted `prompt_sent`, `raw_llm_response`, parsed call, tool result, status, `self_corrected`, latency, timestamps.
   - `run_<id>.md`: readable transcript (query, each thought, tool call, result, bare comparison if enabled, final answer, evidence).
   - README tool matrix generated from runs in `logs/`: example, tools used, self-correction count.
@@ -407,10 +406,10 @@ Presets are real prompts, not canned outputs; if live sky conditions happen not 
 ### Suggested 3 to 4 minute video
 
 1. Live `iss-optical-pune` run with trace streaming, showing ambiguity recovery and synchronized globe/sky-dome updates.
-2. Toggle Bare LLM comparison and contrast the ungrounded text against SkyWatch's SGP4 + Open-Meteo metrics.
+2. Contrast the Bare LLM comparison (always on for live runs) and its ungrounded text against SkyWatch's SGP4 + Open-Meteo metrics.
 3. Run `iss-radio-doppler` to demonstrate radio mode and Doppler shift curve.
 4. Arm an alert, click **Simulate trigger** (labelled in-app alert), and optionally click **Test push** to show a live `ntfy` notification on a phone.
-5. Open **Export grading bundle** and show the auto-generated files in `logs/`.
+5. Show the auto-generated run logs in `logs/`.
 
 Save at least one verified live run to `logs/` before recording as a labelled replay backup.
 
@@ -435,7 +434,7 @@ Save at least one verified live run to `logs/` before recording as a labelled re
 
 ### Frontend checks
 
-`npm run typecheck`, `npm run build`, and a live browser check of the layout, 3D globe, sky dome, cloud/Doppler chart, trace streaming, alerts, export dialog, and replay.
+`npm run typecheck`, `npm run build`, and a live browser check of the layout, 3D globe, sky dome, cloud/Doppler chart, trace streaming, alerts, and replay.
 
 ## 10. Phased plan
 
