@@ -23,6 +23,8 @@ interface TracePanelProps {
   /** This run's pass IDs, linked where the answer mentions them. */
   passIds: ReadonlySet<string>;
   onOpenPass: (passId: string) => void;
+  /** Replaces the default line shown before a run starts */
+  idleMessage?: string;
 }
 
 const ARTIFACT_ID = /^(geo|tle|pass|wx|score|alert)_\d+$/;
@@ -50,6 +52,7 @@ export function TracePanel({
   showStepStrip,
   passIds,
   onOpenPass,
+  idleMessage,
 }: TracePanelProps) {
   const statusTone =
     status === 'running'
@@ -88,9 +91,10 @@ export function TracePanel({
 
         {status === 'idle' ? (
           <p className="text-xs text-mute" role="status">
-            {IS_STATIC_REPLAY
-              ? 'Loading recorded mission…'
-              : 'Waiting for a mission to start.'}
+            {idleMessage ??
+              (IS_STATIC_REPLAY
+                ? 'Loading recorded mission…'
+                : 'Waiting for a mission to start.')}
           </p>
         ) : (
           <div className="flex flex-wrap gap-x-7 gap-y-2.5">

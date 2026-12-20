@@ -48,6 +48,7 @@ import type {
   NotificationSettings,
   PresetItem,
   RunSummary,
+  SseEnvelope,
 } from './types';
 
 // React Flow lives in its own chunk, fetched when the step graph first renders
@@ -448,7 +449,78 @@ export default function App() {
     }
   };
 
-  const handleReplayRun = async (runId: string) => {
+  // The replay last fetched, kept so the replay site can start it on demand
+  // and play it again. `replayCued` is true while it waits for Start.
+  const [loadedReplay, setLoadedReplay] = useState<{
+    run: RunSummary;
+    events: SseEnvelope[];
+  } | null>(null);
+  const [replayCued, setReplayCued] = useState(false);
+
+  // Plays a fetched replay from the start. `speed` overrides the picker
+  // (Skip to result plays at instant).
+  const playReplay = async (
+    replay: { run: RunSummary; events: SseEnvelope[] },
+    speed: typeof replaySpeed = replaySpeed
+  ) => {
+    const { run, events } = replay;
+    autoReplayStartedRef.current = true;
+    closeRunStreamRef.current?.();
+    closeRunStreamRef.current = null;
+    const myToken = ++sessionTokenRef.current;
+    setStarting(false);
+    setStartError(null);
+    setReplayCued(false);
+    setPromptInput(run.prompt);
+    dispatch({ type: 'RESET', mode: 'replay', runId: run.run_id });
+    setRunPrompt(run.prompt);
+    setRunStartedAt(run.started_at);
+    setEditingPrompt(false);
+
+    // 1x plays each event at its recorded offset from the start of the
+    // run, so a replay takes as long as the live run did; 2x at half.
+    // Recorded timestamps are whole seconds, so each readable step also
+    // holds for a short minimum; that time comes out of the next recorded
+    // gap rather than adding to the total.
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const instant = speed === 'instant' || reduced;
+    const rate = speed === '2x' ? 2 : 1;
+    const minStepMs = speed === '2x' ? 240 : 520;
+    const firstTs = Date.parse(events[0]?.ts ?? '');
+    const playStart = performance.now();
+    let holdUntil = playStart;
+
+    for (const ev of events) {
+      if (!instant) {
+        const offsetMs = (Date.parse(ev.ts) - firstTs) / rate;
+        const dueAt = Math.max(
+          Number.isFinite(offsetMs) ? playStart + offsetMs : 0,
+          holdUntil
+        );
+        const waitMs = dueAt - performance.now();
+        if (waitMs > 0) {
+          await new Promise((r) => window.setTimeout(r, waitMs));
+        }
+      }
+      if (myToken !== sessionTokenRef.current) return;
+      dispatch({ type: 'SSE_EVENT', event: ev });
+      if (
+        ev.type === 'thought' ||
+        ev.type === 'tool_result' ||
+        ev.type === 'tool_error' ||
+        ev.type === 'final_answer'
+      ) {
+        holdUntil = performance.now() + minStepMs;
+      }
+    }
+    if (myToken === sessionTokenRef.current) {
+      dispatch({ type: 'REPLAY_FINISHED' });
+    }
+  };
+
+  // Fetches a saved run and plays it, or with `cue`, shows its mission and
+  // waits for Start (the replay site's first run).
+  const handleReplayRun = async (runId: string, { cue = false } = {}) => {
     if (!runId) return;
     // Prevent a delayed initial auto-replay from overriding a manual choice.
     autoReplayStartedRef.current = true;
@@ -459,53 +531,19 @@ export default function App() {
     setStartError(null);
 
     try {
-      const { run, events } = await fetchReplay(runId);
+      const replay = await fetchReplay(runId);
       if (myToken !== sessionTokenRef.current) return;
-      setPromptInput(run.prompt);
-      dispatch({ type: 'RESET', mode: 'replay', runId });
-      setRunPrompt(run.prompt);
-      setRunStartedAt(run.started_at);
-      setEditingPrompt(false);
-
-      // 1x plays each event at its recorded offset from the start of the
-      // run, so a replay takes as long as the live run did; 2x at half.
-      // Recorded timestamps are whole seconds, so each readable step also
-      // holds for a short minimum; that time comes out of the next recorded
-      // gap rather than adding to the total.
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const instant = replaySpeed === 'instant' || reduced;
-      const rate = replaySpeed === '2x' ? 2 : 1;
-      const minStepMs = replaySpeed === '2x' ? 240 : 520;
-      const firstTs = Date.parse(events[0]?.ts ?? '');
-      const playStart = performance.now();
-      let holdUntil = playStart;
-
-      for (const ev of events) {
-        if (!instant) {
-          const offsetMs = (Date.parse(ev.ts) - firstTs) / rate;
-          const dueAt = Math.max(
-            Number.isFinite(offsetMs) ? playStart + offsetMs : 0,
-            holdUntil
-          );
-          const waitMs = dueAt - performance.now();
-          if (waitMs > 0) {
-            await new Promise((r) => window.setTimeout(r, waitMs));
-          }
-        }
-        if (myToken !== sessionTokenRef.current) return;
-        dispatch({ type: 'SSE_EVENT', event: ev });
-        if (
-          ev.type === 'thought' ||
-          ev.type === 'tool_result' ||
-          ev.type === 'tool_error' ||
-          ev.type === 'final_answer'
-        ) {
-          holdUntil = performance.now() + minStepMs;
-        }
+      setLoadedReplay(replay);
+      if (cue) {
+        dispatch({ type: 'RESET', mode: 'idle', runId: null });
+        setPromptInput(replay.run.prompt);
+        setRunPrompt(replay.run.prompt);
+        setRunStartedAt(replay.run.started_at);
+        setEditingPrompt(false);
+        setReplayCued(true);
+        return;
       }
-      if (myToken === sessionTokenRef.current) {
-        dispatch({ type: 'REPLAY_FINISHED' });
-      }
+      await playReplay(replay);
     } catch (err) {
       if (myToken !== sessionTokenRef.current) return;
       setStartError(
@@ -514,7 +552,8 @@ export default function App() {
     }
   };
 
-  // Static replay site: open on a strong saved preset run instead of an empty page.
+  // Static replay site: open on a strong saved preset run instead of an empty
+  // page, cued so the visitor starts it.
   // Defer while the `#how-it-works` explainer is open so direct links don't waste playback.
   const autoReplayStartedRef = useRef(false);
   const featuredStaticRun = presetsLoaded
@@ -528,7 +567,7 @@ export default function App() {
     const initialRun = pickInitialStaticRun(savedRuns, presets);
     if (!initialRun) return;
     autoReplayStartedRef.current = true;
-    void handleReplayRun(initialRun.run_id);
+    void handleReplayRun(initialRun.run_id, { cue: true });
     // handleReplayRun is recreated each render; the ref keeps this to one call.
   }, [savedRuns, presets, presetsLoaded, explainerOpen]);
 
@@ -555,6 +594,7 @@ export default function App() {
   }, []);
 
   const isReplay = state.mode === 'replay';
+  const replayPlaying = isReplay && state.status === 'running';
   // Replay site: once a replay ends, point at the run picker with a callout
   // until the visitor opens the picker or closes the callout.
   const showRunCallout =
@@ -991,6 +1031,39 @@ export default function App() {
                 New mission
               </button>
             )}
+            {/* Replay site: the first run waits for Start; after any run
+                ends it can be played again. */}
+            {IS_STATIC_REPLAY && loadedReplay && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {replayCued || replayPlaying ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={replayPlaying}
+                      onClick={() => void playReplay(loadedReplay)}
+                      className="btn btn-primary font-display text-sm uppercase tracking-[0.16em]"
+                    >
+                      {replayPlaying ? 'Playing…' : '▶ Start replay'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void playReplay(loadedReplay, 'instant')}
+                      className="text-xs text-beam underline decoration-beam/50 underline-offset-2 hover:text-white"
+                    >
+                      Skip to result
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void playReplay(loadedReplay)}
+                    className="btn btn-primary font-display text-sm uppercase tracking-[0.16em]"
+                  >
+                    ↻ Replay again
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
         {IS_STATIC_REPLAY ? (
@@ -1141,6 +1214,11 @@ export default function App() {
             showStepStrip={!isWide}
             passIds={passIds}
             onOpenPass={openPass}
+            idleMessage={
+              replayCued
+                ? 'Press Start replay to watch the agent think, call its tools and answer.'
+                : undefined
+            }
           />
 
           <BareLlmDiff
