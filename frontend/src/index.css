@@ -613,6 +613,62 @@ dialog[open].hud-dialog {
   }
 }
 
+/* Header horizon (HeaderHorizon.tsx). The base transforms park the
+   satellite at the top of its arc for reduced motion; the animations take
+   over otherwise. The strip hides when squeezed narrower than 15rem. */
+.horizon {
+  container-type: inline-size;
+}
+@container (max-width: 15rem) {
+  .horizon svg {
+    display: none;
+  }
+}
+.horizon-sat-x {
+  transform: translateX(280px);
+}
+.horizon-sat-y {
+  transform: translateY(6px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* 24 s cycle: rise, cross and set in the first 60%, then out of sight */
+  .horizon-sat-x {
+    animation: horizonSatX 24s linear infinite;
+  }
+  .horizon-sat-y {
+    animation: horizonSatY 24s infinite;
+  }
+  .horizon-beacon {
+    animation: horizonBeacon 1.4s steps(1, end) infinite;
+  }
+  .horizon-glint {
+    animation: horizonGlint 18s ease-in-out infinite;
+  }
+  .horizon-paused * {
+    animation-play-state: paused;
+  }
+}
+.horizon-glint {
+  opacity: 0;
+}
+@keyframes horizonSatX {
+  0% { transform: translateX(30px); }
+  60%, 100% { transform: translateX(530px); }
+}
+@keyframes horizonSatY {
+  0% { transform: translateY(44px); animation-timing-function: cubic-bezier(0.3, 0.7, 0.6, 1); }
+  30% { transform: translateY(6px); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.3); }
+  60%, 100% { transform: translateY(44px); }
+}
+@keyframes horizonBeacon {
+  0% { opacity: 1; }
+  15% { opacity: 0.15; }
+}
+@keyframes horizonGlint {
+  0%, 55%, 100% { opacity: 0; }
+  70% { opacity: 0.85; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   details.trace-details > summary::before {
     transition: rotate 0.18s ease;

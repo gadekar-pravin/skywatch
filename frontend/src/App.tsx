@@ -35,6 +35,7 @@ import { InfoTip } from './components/InfoTip';
 import { PassCards } from './components/PassCards';
 import { SkyDomeSvg } from './components/SkyDomeSvg';
 import { Starfield } from './components/Starfield';
+import { HeaderHorizon } from './components/HeaderHorizon';
 import { LlmIoPanel } from './components/LlmIoPanel';
 import { TracePanel } from './components/TracePanel';
 import { TypewriterText } from './components/TypewriterText';
@@ -873,6 +874,11 @@ export default function App() {
           >
             How it works
           </button>
+
+          {/* Cosmetic: fills the gap the replay site's hidden live controls leave */}
+          {IS_STATIC_REPLAY && (
+            <HeaderHorizon paused={explainerOpen && explainerMotionPaused} />
+          )}
 
           <skywatch-utc-clock
             className="ml-auto pl-2"
