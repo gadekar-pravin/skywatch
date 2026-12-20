@@ -993,7 +993,7 @@ export default function App() {
           </div>
         )}
         {IS_STATIC_REPLAY ? (
-          <p className="mt-2 text-xs text-mute">
+          <p className="mt-2 border border-line bg-panel px-3 py-2 text-xs text-mute">
             Read-only replay site: these are recorded runs of the SkyWatch
             agent, played back step by step.
             {runStartedAt && (
@@ -1009,7 +1009,7 @@ export default function App() {
             <span className="text-body">Replay saved run…</span> above.
           </p>
         ) : isReplay && runStartedAt ? (
-          <p className="mt-2 text-xs text-mute">
+          <p className="mt-2 border border-line bg-panel px-3 py-2 text-xs text-mute">
             Replaying recorded run from{' '}
             <span className="font-mono text-body">
               {formatUtcStamp(runStartedAt)}
