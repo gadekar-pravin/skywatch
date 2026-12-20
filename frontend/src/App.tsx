@@ -669,6 +669,20 @@ export default function App() {
                 : 'Position of the tracked satellite, calculated every second from its orbit data (TLE). STALE means no update for 15 s.'
             }
           />
+          {/* Stands where the live app's TRACKING badge sits, in the same
+              style (see the live strip's .live/.badge), without claiming
+              live data */}
+          {IS_STATIC_REPLAY && (
+            <span className="-ml-2.5 flex items-center gap-3 border-l border-[#0D4654] pl-4 font-mono">
+              <span className="flex items-center gap-[7px] text-[11.5px] font-semibold tracking-[0.12em] text-[#E0A458]">
+                <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-current" />
+                REPLAY
+              </span>
+              <span className="whitespace-nowrap text-[12.5px] text-[#93A1A1]">
+                recorded runs
+              </span>
+            </span>
+          )}
           <span className="inline-flex items-center gap-2">
             <span className="lbl">Space Weather (Kp)</span>
             <InfoTip label="Space Weather (Kp)">
@@ -729,6 +743,19 @@ export default function App() {
               LIVE
             </span>
           ) : null}
+
+          {/* The replay site shows the loaded recording's model, read-only */}
+          {IS_STATIC_REPLAY && loadedReplay && (
+            <span className="inline-flex items-center gap-2">
+              <span className="lbl">Model</span>
+              <span
+                className="chip min-h-9 border-line px-3 font-mono text-[13px] font-normal normal-case tracking-normal text-beam"
+                title="The model this recorded run used"
+              >
+                {loadedReplay.run.model}
+              </span>
+            </span>
+          )}
 
           {!IS_STATIC_REPLAY && (
             <label className="inline-flex items-center gap-2">
@@ -844,10 +871,8 @@ export default function App() {
             How it works
           </button>
 
-          {/* Cosmetic: fills the gap the replay site's hidden live controls leave */}
-          {IS_STATIC_REPLAY && (
-            <HeaderHorizon paused={explainerOpen && explainerMotionPaused} />
-          )}
+          {/* Cosmetic: fills the space before the clock on both sites */}
+          <HeaderHorizon paused={explainerOpen && explainerMotionPaused} />
 
           <skywatch-utc-clock
             className="ml-auto pl-2"

@@ -614,8 +614,8 @@ dialog[open].hud-dialog {
 }
 
 /* Header horizon (HeaderHorizon.tsx). The base transforms park the
-   satellite at the top of its arc for reduced motion; the animations take
-   over otherwise. The strip hides when squeezed narrower than 15rem. */
+   satellite at the front of its orbit for reduced motion; the animations
+   take over otherwise. The strip hides when squeezed narrower than 15rem. */
 .horizon {
   container-type: inline-size;
 }
@@ -628,15 +628,23 @@ dialog[open].hud-dialog {
   transform: translateX(280px);
 }
 .horizon-sat-y {
-  transform: translateY(8px);
+  transform: translateY(17px);
+}
+.horizon-sat-depth {
+  transform: scale(1.15);
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* 40 s cycle: rise, cross and set in the first 60% (24 s), then out of sight */
+  /* One orbit every 120 s: sine-eased back and forth on x, and on y a
+     quarter orbit (-30 s) out of step, trace the orbit ellipse; the
+     satellite's size and brightness follow y for depth. */
   .horizon-sat-x {
-    animation: horizonSatX 40s linear infinite;
+    animation: horizonSatX 60s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
   }
   .horizon-sat-y {
-    animation: horizonSatY 40s infinite;
+    animation: horizonSatY 60s cubic-bezier(0.37, 0, 0.63, 1) -30s infinite alternate;
+  }
+  .horizon-sat-depth {
+    animation: horizonSatDepth 60s cubic-bezier(0.37, 0, 0.63, 1) -30s infinite alternate;
   }
   .horizon-beacon {
     animation: horizonBeacon 1.4s steps(1, end) infinite;
@@ -652,13 +660,16 @@ dialog[open].hud-dialog {
   opacity: 0;
 }
 @keyframes horizonSatX {
-  0% { transform: translateX(25px); }
-  60%, 100% { transform: translateX(535px); }
+  from { transform: translateX(30px); }
+  to { transform: translateX(530px); }
 }
 @keyframes horizonSatY {
-  0% { transform: translateY(46px); animation-timing-function: cubic-bezier(0.3, 0.7, 0.6, 1); }
-  30% { transform: translateY(8px); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.3); }
-  60%, 100% { transform: translateY(46px); }
+  from { transform: translateY(5px); }
+  to { transform: translateY(17px); }
+}
+@keyframes horizonSatDepth {
+  from { transform: scale(0.7); opacity: 0.6; }
+  to { transform: scale(1.15); opacity: 1; }
 }
 @keyframes horizonBeacon {
   0% { opacity: 1; }
