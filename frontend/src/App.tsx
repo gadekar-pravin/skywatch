@@ -37,6 +37,7 @@ import { SkyDomeSvg } from './components/SkyDomeSvg';
 import { Starfield } from './components/Starfield';
 import { LlmIoPanel } from './components/LlmIoPanel';
 import { TracePanel } from './components/TracePanel';
+import { TypewriterText } from './components/TypewriterText';
 import type { SkywatchBrandLiveElement } from './custom-elements';
 import { INITIAL_RUN_STATE, runReducer } from './state/runReducer';
 import type {
@@ -993,29 +994,31 @@ export default function App() {
           </div>
         )}
         {IS_STATIC_REPLAY ? (
-          <p className="mt-2 border border-line bg-panel px-3 py-2 text-xs text-mute">
-            Read-only replay site: these are recorded runs of the SkyWatch
-            agent, played back step by step.
-            {runStartedAt && (
-              <>
-                {' '}
-                <span className="font-mono text-body">
-                  Recorded {formatUtcStamp(runStartedAt)}
-                </span>
-                .
-              </>
-            )}{' '}
-            Pick another recording from{' '}
-            <span className="text-body">Replay saved run…</span> above.
-          </p>
+          <TypewriterText
+            className="mt-2 text-xs text-mute"
+            segments={[
+              { text: 'Read-only replay site: these are recorded runs of the SkyWatch agent, played back step by step.' },
+              ...(runStartedAt
+                ? [
+                    { text: ' ' },
+                    { text: `Recorded ${formatUtcStamp(runStartedAt)}`, className: 'font-mono text-body' },
+                    { text: '.' },
+                  ]
+                : []),
+              { text: ' Pick another recording from ' },
+              { text: 'Replay saved run…', className: 'text-body' },
+              { text: ' above.' },
+            ]}
+          />
         ) : isReplay && runStartedAt ? (
-          <p className="mt-2 border border-line bg-panel px-3 py-2 text-xs text-mute">
-            Replaying recorded run from{' '}
-            <span className="font-mono text-body">
-              {formatUtcStamp(runStartedAt)}
-            </span>{' '}
-            (live satellite position and alert banners are hidden during replay).
-          </p>
+          <TypewriterText
+            className="mt-2 text-xs text-mute"
+            segments={[
+              { text: 'Replaying recorded run from ' },
+              { text: formatUtcStamp(runStartedAt), className: 'font-mono text-body' },
+              { text: ' (live satellite position and alert banners are hidden during replay).' },
+            ]}
+          />
         ) : null}
         {startError && (
           <p className="mt-2 text-xs text-sig-err" role="alert">
