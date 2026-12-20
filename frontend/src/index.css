@@ -628,15 +628,15 @@ dialog[open].hud-dialog {
   transform: translateX(280px);
 }
 .horizon-sat-y {
-  transform: translateY(6px);
+  transform: translateY(8px);
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* 24 s cycle: rise, cross and set in the first 60%, then out of sight */
+  /* 40 s cycle: rise, cross and set in the first 60% (24 s), then out of sight */
   .horizon-sat-x {
-    animation: horizonSatX 24s linear infinite;
+    animation: horizonSatX 40s linear infinite;
   }
   .horizon-sat-y {
-    animation: horizonSatY 24s infinite;
+    animation: horizonSatY 40s infinite;
   }
   .horizon-beacon {
     animation: horizonBeacon 1.4s steps(1, end) infinite;
@@ -652,13 +652,13 @@ dialog[open].hud-dialog {
   opacity: 0;
 }
 @keyframes horizonSatX {
-  0% { transform: translateX(30px); }
-  60%, 100% { transform: translateX(530px); }
+  0% { transform: translateX(25px); }
+  60%, 100% { transform: translateX(535px); }
 }
 @keyframes horizonSatY {
-  0% { transform: translateY(44px); animation-timing-function: cubic-bezier(0.3, 0.7, 0.6, 1); }
-  30% { transform: translateY(6px); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.3); }
-  60%, 100% { transform: translateY(44px); }
+  0% { transform: translateY(46px); animation-timing-function: cubic-bezier(0.3, 0.7, 0.6, 1); }
+  30% { transform: translateY(8px); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.3); }
+  60%, 100% { transform: translateY(46px); }
 }
 @keyframes horizonBeacon {
   0% { opacity: 1; }

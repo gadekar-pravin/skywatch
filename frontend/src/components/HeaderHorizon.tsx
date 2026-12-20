@@ -1,5 +1,5 @@
 /** Cosmetic header art: Earth's edge seen from orbit, with a satellite that
- *  rises over the horizon, crosses and sets every 24 s, and a sunrise glint
+ *  rises over the horizon, crosses and sets every 40 s, and a sunrise glint
  *  on the limb. CSS-animated (see `.horizon-*` in index.css): reduced motion
  *  parks the satellite at the top of its arc, and `paused` freezes it. */
 
@@ -41,16 +41,28 @@ export function HeaderHorizon({ paused = false }: { paused?: boolean }) {
           <filter id="horizon-blur" x="-5%" y="-5%" width="110%" height="110%">
             <feGaussianBlur stdDeviation="2" />
           </filter>
+          {/* Soft halo so the satellite reads against the dark header */}
+          <filter id="horizon-sat-glow" x="-50%" y="-150%" width="200%" height="400%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="1.4" result="halo" />
+            <feMerge>
+              <feMergeNode in="halo" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
 
         {/* Satellite first, so Earth hides it below the horizon */}
         <g className="horizon-sat-x">
           <g className="horizon-sat-y">
-            <line x1="-9" y1="0" x2="9" y2="0" stroke="#8a9aa6" strokeWidth="0.6" />
-            <rect x="-9.5" y="-1.4" width="6" height="2.8" fill="var(--color-beam)" opacity="0.9" />
-            <rect x="3.5" y="-1.4" width="6" height="2.8" fill="var(--color-beam)" opacity="0.9" />
-            <rect x="-2" y="-1.8" width="4" height="3.6" rx="0.6" fill="#dfe5ea" />
-            <circle className="horizon-beacon" cx="0" cy="-2.6" r="0.9" fill="var(--color-sig-warn)" />
+            <g filter="url(#horizon-sat-glow)">
+              <line x1="-13" y1="0" x2="13" y2="0" stroke="#c4d2dc" strokeWidth="0.8" />
+              <rect x="-14" y="-2.1" width="9" height="4.2" rx="0.4" fill="#7cc8f8" />
+              <rect x="5" y="-2.1" width="9" height="4.2" rx="0.4" fill="#7cc8f8" />
+              <line x1="-9.5" y1="-2.1" x2="-9.5" y2="2.1" stroke="#2b6f9c" strokeWidth="0.5" />
+              <line x1="9.5" y1="-2.1" x2="9.5" y2="2.1" stroke="#2b6f9c" strokeWidth="0.5" />
+              <rect x="-3" y="-2.7" width="6" height="5.4" rx="0.9" fill="#f4f7fa" />
+            </g>
+            <circle className="horizon-beacon" cx="0" cy="-3.8" r="1.2" fill="var(--color-sig-warn)" />
           </g>
         </g>
 
