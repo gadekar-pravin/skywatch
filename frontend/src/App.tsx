@@ -29,7 +29,6 @@ import { AlertsPanel } from './components/AlertsPanel';
 import { BareLlmDiff } from './components/BareLlmDiff';
 import { CloudDopplerSvg } from './components/CloudDopplerSvg';
 import { ExplainerPage } from './components/ExplainerPage';
-import { ExportDialog } from './components/ExportDialog';
 import { GlobePanel } from './components/GlobePanel';
 import { InfoTip } from './components/InfoTip';
 import { PassCards } from './components/PassCards';
@@ -144,13 +143,13 @@ export default function App() {
   const [selectedModel, setSelectedModel] = useState('gemini-3.8-flash');
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [promptInput, setPromptInput] = useState('');
-  // On by default so each live run also records the no-tools baseline. The
-  // static replay site has no toggle; it shows the comparison when a run has one.
-  const [compareBare, setCompareBare] = useState(!IS_STATIC_REPLAY);
+  // Always on in the live app, so each run also records the no-tools
+  // baseline (the header toggle was removed). The static replay site shows
+  // the comparison when a recorded run has one.
+  const compareBare = !IS_STATIC_REPLAY;
 
   const [savedRuns, setSavedRuns] = useState<RunSummary[]>([]);
   const [replaySpeed, setReplaySpeed] = useState<'1x' | '2x' | 'instant'>('1x');
-  const [exportOpen, setExportOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [explainerOpen, setExplainerOpen] = useState(
     () => window.location.hash === EXPLAINER_HASH
@@ -823,48 +822,18 @@ export default function App() {
           )}
 
           {!IS_STATIC_REPLAY && (
-            <>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-label={`Alerts, ${armedCount} armed`}
-                onClick={() => setAlertsOpen(true)}
-                className={`btn ${armedCount > 0 ? 'border-sig-ok text-sig-ok' : ''}`}
-              >
-                Alerts
-                <span className="font-bold">{armedCount}</span>
-                armed
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={compareBare}
-                title="Also ask the AI with no tools so you can compare answers with and without live data"
-                onClick={() => setCompareBare((v) => !v)}
-                className={`btn ${
-                  compareBare ? 'border-sig-warn bg-sig-warn/15 text-sig-warn' : ''
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`h-2 w-2 border ${
-                    compareBare ? 'border-sig-warn bg-sig-warn' : 'border-dim'
-                  }`}
-                />
-                Compare bare LLM
-              </button>
-            </>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`Alerts, ${armedCount} armed`}
+              onClick={() => setAlertsOpen(true)}
+              className={`btn ${armedCount > 0 ? 'border-sig-ok text-sig-ok' : ''}`}
+            >
+              Alerts
+              <span className="font-bold">{armedCount}</span>
+              armed
+            </button>
           )}
-
-          <button
-            type="button"
-            disabled={!state.runId}
-            title="View, copy, or download redacted run logs (.jsonl, .md, and tool matrix)"
-            onClick={() => setExportOpen(true)}
-            className="btn"
-          >
-            Export grading bundle
-          </button>
 
           <button
             type="button"
@@ -1419,11 +1388,6 @@ export default function App() {
         }}
       />
 
-      <ExportDialog
-        open={exportOpen}
-        runId={state.runId}
-        onClose={() => setExportOpen(false)}
-      />
 
     </div>
   );
