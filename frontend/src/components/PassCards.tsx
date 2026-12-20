@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { IS_STATIC_REPLAY } from '../api';
 import type { PassesArtifact, ScoreArtifact, WeatherArtifact } from '../types';
 import { InfoTip } from './InfoTip';
 
@@ -39,7 +40,9 @@ export function PassCards({
         ? 'Calculating upcoming satellite passes…'
         : status === 'completed' || status === 'failed'
           ? 'No satellite passes were returned for this run.'
-          : 'Run a mission or pick a quick example to calculate upcoming satellite passes.';
+          : IS_STATIC_REPLAY
+            ? 'Passes appear here once the replay reaches the pass prediction step.'
+            : 'Run a mission or pick a quick example to calculate upcoming satellite passes.';
     return (
       <section aria-labelledby="h-passes" className="hud space-y-2 p-3.5">
         <h2 id="h-passes" className="hud-title">

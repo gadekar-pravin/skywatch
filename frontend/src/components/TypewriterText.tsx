@@ -61,8 +61,10 @@ export function TypewriterText({
       <span key={i} className={s.className}>
         {s.text.slice(0, cut)}
         {cursorHere && (
-          <span className="relative inline-block h-[1em] w-0 align-[-0.15em]">
-            <span className="blink absolute inset-y-0 left-0 w-[0.5em] bg-beam/80" />
+          // Plain inline wrapper: an inline-block here would add a line-break
+          // opportunity mid-word and make words at line ends jump
+          <span className="relative">
+            <span className="blink absolute left-0 top-0 h-[1em] w-[0.5em] bg-beam/80" />
           </span>
         )}
         {cut < s.text.length && <span style={{ color: 'transparent' }}>{s.text.slice(cut)}</span>}

@@ -11,7 +11,7 @@ const TYPICAL_STAGES = [
 
 /** Fills the agent flow column before a run has steps, so the page doesn't
  *  open on an empty column. Plain markup: it never loads the React Flow chunk. */
-export function AgentFlowPlaceholder() {
+export function AgentFlowPlaceholder({ waiting = false }: { waiting?: boolean }) {
   return (
     <section aria-labelledby="h-flow-idle" className="hud border-beam/40">
       <div className="border-b border-line px-3.5 py-2 text-xs">
@@ -19,9 +19,11 @@ export function AgentFlowPlaceholder() {
           Agent Flow
         </h2>
         <p className="mt-0.5 text-mute">
-          {IS_STATIC_REPLAY
-            ? 'Loading the recorded run…'
-            : 'Run a mission to see each step the agent takes here.'}
+          {waiting
+            ? 'Press Start replay to see each step the agent takes here.'
+            : IS_STATIC_REPLAY
+              ? 'Loading the recorded run…'
+              : 'Run a mission to see each step the agent takes here.'}
         </p>
       </div>
       <ol aria-label="Typical steps" className="flex flex-col items-center px-3.5 py-4">

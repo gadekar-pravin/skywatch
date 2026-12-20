@@ -18,6 +18,8 @@ interface ExplainerPageProps {
   onRunPreset: (preset: PresetItem) => void;
   onWatchReplay: (runId: string) => void;
   featuredReplayRun: RunSummary | null;
+  /** Told when the reader pauses or resumes motion, so the page backdrop can follow */
+  onMotionPausedChange?: (paused: boolean) => void;
 }
 
 /** Plain-language summaries of the loop, shown under its diagram. */
@@ -161,10 +163,15 @@ export function ExplainerPage({
   onRunPreset,
   onWatchReplay,
   featuredReplayRun,
+  onMotionPausedChange,
 }: ExplainerPageProps) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const [motionPaused, setMotionPaused] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    onMotionPausedChange?.(motionPaused);
+  }, [motionPaused, onMotionPausedChange]);
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });

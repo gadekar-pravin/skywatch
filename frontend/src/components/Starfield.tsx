@@ -144,9 +144,12 @@ function drawShip(ctx: CanvasRenderingContext2D, s: number, t: number) {
   }
 }
 
-export function Starfield() {
+/** `paused` holds the stars still and stops launches, like reduced motion. */
+export function Starfield({ paused = false }: { paused?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const reduced = usePrefersReducedMotion();
+  // Kept across effect re-runs (pause / resume) so the sky doesn't jump
+  const skyRef = useRef<{ width: number; height: number; stars: Star[] } | null>(null);
+  const still = usePrefersReducedMotion() || paused;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -156,12 +159,12 @@ export function Starfield() {
     let width = 0;
     let height = 0;
     let stars: Star[] = [];
-    let crafts: Craft[] = []; // stays empty when motion is reduced
+    let crafts: Craft[] = []; // stays empty while still
 
     const draw = (t: number) => {
       ctx.clearRect(0, 0, width, height);
       for (const s of stars) {
-        const twinkle = reduced ? 1 : 0.65 + 0.35 * Math.sin(t * s.rate + s.phase);
+        const twinkle = still ? 1 : 0.65 + 0.35 * Math.sin(t * s.rate + s.phase);
         ctx.globalAlpha = s.alpha * twinkle;
         ctx.fillStyle = s.color;
         ctx.beginPath();
@@ -187,22 +190,30 @@ export function Starfield() {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      stars = makeStars(width, height);
+      let sky = skyRef.current;
+      // New stars only when the width changes: phones resize the height as
+      // the address bar shows and hides, and the drift refills new space
+      if (!sky || sky.width !== width) {
+        sky = { width, height, stars: makeStars(width, height) };
+        skyRef.current = sky;
+      }
+      stars = sky.stars;
       draw(performance.now() / 1000);
     };
 
     resize();
     window.addEventListener('resize', resize);
 
-    // Reduced motion: one still frame, redrawn only on resize.
+    // Reduced motion or paused: one still frame, redrawn only on resize.
     let raf = 0;
-    if (!reduced) {
+    if (!still) {
       let last = performance.now();
       let nextLaunch = between(FIRST_LAUNCH_S);
       const tick = (now: number) => {
         raf = window.requestAnimationFrame(tick);
         const elapsed = now - last;
-        if (elapsed < (crafts.length ? CRAFT_FRAME_MS : FRAME_MS)) return;
+        // 2 ms slack so rAF timing jitter doesn't skip frames at the threshold
+        if (elapsed < (crafts.length ? CRAFT_FRAME_MS : FRAME_MS) - 2) return;
         // Cap the step so a tab coming back from the background doesn't jump
         const dt = Math.min(elapsed, 100) / 1000;
         last = now;
@@ -238,7 +249,7 @@ export function Starfield() {
       window.cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
     };
-  }, [reduced]);
+  }, [still]);
 
   return (
     <canvas

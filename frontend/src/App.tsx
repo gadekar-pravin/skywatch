@@ -458,6 +458,8 @@ export default function App() {
   const [replayCued, setReplayCued] = useState(false);
   // The replay site's "press Start" tip, until closed for this visit
   const [startTipClosed, setStartTipClosed] = useState(false);
+  // The How it works page's Pause animations button also stills the starfield
+  const [explainerMotionPaused, setExplainerMotionPaused] = useState(false);
 
   // Plays a fetched replay from the start. `speed` overrides the picker
   // (Skip to result plays at instant).
@@ -528,6 +530,10 @@ export default function App() {
     autoReplayStartedRef.current = true;
     closeRunStreamRef.current?.();
     closeRunStreamRef.current = null;
+    // A run on screen still playing is cancelled by the token below; if the
+    // new run then fails to load, mark it failed instead of leaving it
+    // "running" forever.
+    const interruptsRun = state.status === 'running';
     const myToken = ++sessionTokenRef.current;
     setStarting(false);
     setStartError(null);
@@ -548,9 +554,11 @@ export default function App() {
       await playReplay(replay);
     } catch (err) {
       if (myToken !== sessionTokenRef.current) return;
-      setStartError(
-        err instanceof Error ? err.message : 'Failed to load replay.'
-      );
+      const message = err instanceof Error ? err.message : 'Failed to load replay.';
+      setStartError(message);
+      if (interruptsRun) {
+        dispatch({ type: 'STREAM_ERROR', message: `Stopped: the next replay failed to load (${message}).` });
+      }
     }
   };
 
@@ -641,7 +649,7 @@ export default function App() {
   return (
     <div className="hud-grid min-h-screen font-sans text-[13px] text-body">
       {/* Page backdrop: body paints --color-page, the starfield sits on it */}
-      <Starfield />
+      <Starfield paused={explainerOpen && explainerMotionPaused} />
       {/* Top Mission Control Header */}
       <header
         ref={headerRef}
@@ -1223,7 +1231,7 @@ export default function App() {
                 <StepGraph steps={state.steps} status={state.status} />
               </Suspense>
             ) : (
-              <AgentFlowPlaceholder />
+              <AgentFlowPlaceholder waiting={replayCued} />
             )}
           </div>
         )}
@@ -1366,6 +1374,7 @@ export default function App() {
             setActivePresetId(preset.preset_id);
             void handleStartMission(preset.prompt, preset.preset_id);
           }}
+          onMotionPausedChange={setExplainerMotionPaused}
           onWatchReplay={(runId) => {
             // Consume initial auto-replay before closing so the chosen recording sticks.
             autoReplayStartedRef.current = true;

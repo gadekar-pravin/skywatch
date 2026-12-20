@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Globe from 'globe.gl';
+import { IS_STATIC_REPLAY } from '../api';
 import type {
   LiveSatPosition,
   LocationArtifact,
@@ -309,7 +310,8 @@ export function GlobePanel({
       )}
 
       <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-mute">
-        {mode !== 'replay' && (
+        {/* The replay site has no live position feed */}
+        {mode !== 'replay' && !IS_STATIC_REPLAY && (
           <li className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-sig-warn" />
             Current satellite
