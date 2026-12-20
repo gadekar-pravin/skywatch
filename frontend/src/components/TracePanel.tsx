@@ -365,9 +365,9 @@ export function TracePanel({
           <li className="flex gap-3.5">
             <div
               aria-hidden="true"
-              className="blink h-[34px] w-[34px] flex-none rounded-full border-2 border-dashed border-beam"
+              className="blink h-[34px] w-[34px] flex-none rounded-full border-2 border-dashed border-beam bg-page"
             />
-            <div className="min-w-0 flex-1 border border-dashed border-beam/40 px-3.5 py-2 font-mono text-[13px] font-medium text-beam">
+            <div className="min-w-0 flex-1 border border-dashed border-beam/40 bg-panel px-3.5 py-2 font-mono text-[13px] font-medium text-beam">
               {model || 'Agent'} is reasoning (iteration {Math.max(1, iteration)})…
               <span className="blink" aria-hidden="true">
                 ▍

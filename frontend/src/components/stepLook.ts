@@ -23,7 +23,7 @@ function statusLook(status: TraceStep['status']): StatusLook {
     case 'OK':
       return {
         chip: 'border-sig-ok text-sig-ok',
-        node: 'rounded-full border-sig-ok bg-sig-ok/10 text-sig-ok',
+        node: 'rounded-full border-sig-ok bg-[color-mix(in_srgb,var(--color-sig-ok)_10%,var(--color-page))] text-sig-ok',
         strip: 'border-sig-ok bg-sig-ok/10 text-sig-ok',
         card: 'border-line',
         obs: 'text-ink',
@@ -32,7 +32,7 @@ function statusLook(status: TraceStep['status']): StatusLook {
     case 'SELF-CORRECTED':
       return {
         chip: 'border-sig-fix bg-sig-fix text-void',
-        node: 'rounded-lg border-sig-fix bg-sig-fix/10 text-sig-fix',
+        node: 'rounded-lg border-sig-fix bg-[color-mix(in_srgb,var(--color-sig-fix)_10%,var(--color-page))] text-sig-fix',
         strip: 'border-sig-fix bg-sig-fix/15 text-sig-fix',
         card: 'border-sig-fix/50',
         obs: 'text-ink',
@@ -42,7 +42,7 @@ function statusLook(status: TraceStep['status']): StatusLook {
     case 'FORMAT_ERROR':
       return {
         chip: 'border-sig-err bg-sig-err text-void',
-        node: 'rounded-none border-sig-err bg-sig-err/15 text-sig-err',
+        node: 'rounded-none border-sig-err bg-[color-mix(in_srgb,var(--color-sig-err)_15%,var(--color-page))] text-sig-err',
         strip: 'border-sig-err bg-sig-err/15 text-sig-err',
         card: 'border-sig-err/50',
         obs: 'text-sig-err-hi',
@@ -51,7 +51,7 @@ function statusLook(status: TraceStep['status']): StatusLook {
     case 'FINAL':
       return {
         chip: 'border-sig-final bg-sig-final text-void',
-        node: 'rounded-full border-sig-final bg-sig-final/15 text-sig-final',
+        node: 'rounded-full border-sig-final bg-[color-mix(in_srgb,var(--color-sig-final)_15%,var(--color-page))] text-sig-final',
         strip: 'border-sig-final bg-sig-final/15 text-sig-final',
         card: 'border-sig-final/60',
         obs: 'text-ink',
@@ -60,7 +60,7 @@ function statusLook(status: TraceStep['status']): StatusLook {
     default:
       return {
         chip: 'border-edge text-mute',
-        node: 'blink rounded-full border-dashed border-beam text-beam',
+        node: 'blink rounded-full border-dashed border-beam bg-page text-beam',
         strip: 'border-dim text-dim',
         card: 'border-line',
         obs: 'text-ink',
@@ -85,7 +85,7 @@ export function stepLook(s: TraceStep): StatusLook {
   return {
     ...look,
     chip: 'border-sig-warn bg-sig-warn text-void',
-    node: 'rounded-none border-sig-warn bg-sig-warn/15 text-sig-warn',
+    node: 'rounded-none border-sig-warn bg-[color-mix(in_srgb,var(--color-sig-warn)_15%,var(--color-page))] text-sig-warn',
     strip: 'border-sig-warn bg-sig-warn/15 text-sig-warn',
     card: 'border-sig-warn/50',
     obs: 'text-sig-warn',

@@ -838,7 +838,7 @@ export default function App() {
       {IS_STATIC_REPLAY && !introDismissed && (
         <section
           aria-labelledby="h-intro"
-          className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-beam/30 bg-beam/[0.07] px-5 py-3 md:px-10"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-beam/30 bg-[color-mix(in_srgb,var(--color-beam)_7%,var(--color-page))] px-5 py-3 md:px-10"
         >
           <div className="min-w-0 flex-1 basis-[28rem]">
             <h2 id="h-intro" className="hud-title text-beam">
@@ -1086,7 +1086,7 @@ export default function App() {
       {/* New-alert banner stays on the page; the full alerts panel is a drawer */}
       {!isReplay && latestBanner && (
         <div className="px-5 pt-4 md:px-10 md:pt-8">
-          <div className="step-in flex items-start justify-between gap-3 border border-sig-warn bg-sig-warn/15 p-2.5 text-xs text-sig-warn">
+          <div className="step-in flex items-start justify-between gap-3 border border-sig-warn bg-[color-mix(in_srgb,var(--color-sig-warn)_15%,var(--color-page))] p-2.5 text-xs text-sig-warn">
             <p role="status" aria-live="polite" className="min-w-0 flex-1 break-words">
               {latestBanner.message}
             </p>
