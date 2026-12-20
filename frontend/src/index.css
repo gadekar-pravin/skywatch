@@ -485,6 +485,16 @@ dialog[open].hud-dialog {
   }
 }
 
+/* Slow, shallow pulse on a typed-out line once it has finished typing */
+.type-pulse {
+  animation: typePulse 3.2s ease-in-out infinite;
+}
+@keyframes typePulse {
+  50% {
+    opacity: 0.7;
+  }
+}
+
 @keyframes scanSweep {
   from {
     transform: translateY(0);
@@ -587,6 +597,7 @@ dialog[open].hud-dialog {
 @media (prefers-reduced-motion: reduce) {
   .step-in,
   .blink,
+  .type-pulse,
   .scan::after,
   dialog[open].hud-dialog {
     animation: none;

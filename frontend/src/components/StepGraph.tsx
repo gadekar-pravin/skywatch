@@ -397,6 +397,8 @@ const nodeTypes: NodeTypes = {
 const edgeTypes: EdgeTypes = { flow: FlowEdgeView };
 
 const FIT = { padding: 0.06, maxZoom: 1, minZoom: 0.2 };
+// Hide the "React Flow" corner link over the graph
+const PRO_OPTIONS = { hideAttribution: true };
 
 /** fitView on the <ReactFlow> prop only runs once, so refit whenever a step,
  *  the pending node or a wider arc is added, or the pane is resized. */
@@ -569,7 +571,7 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
           zoomOnScroll={false}
           zoomOnDoubleClick={false}
           preventScrolling={false}
-          attributionPosition="bottom-right"
+          proOptions={PRO_OPTIONS}
         >
           <Controls
             showInteractive={false}

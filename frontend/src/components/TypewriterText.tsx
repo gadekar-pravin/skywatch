@@ -3,14 +3,15 @@ import { usePrefersReducedMotion } from './explainer/motion';
 
 export type TypeSegment = { text: string; className?: string };
 
-const CHARS_PER_SECOND = 45;
+const CHARS_PER_SECOND = 28;
 const CURSOR_LINGER_MS = 2500; // the cursor blinks this long after the last letter, then hides
 
 /** Types a line out letter by letter with a block cursor, then rests.
  *  Letters not yet typed are laid out in transparent ink, so the line never
  *  reflows or changes height while it types. Screen readers get the whole
- *  line at once. Restarts when the text changes; under prefers-reduced-motion
- *  the full line shows at once with no cursor. */
+ *  line at once. Once typed, the line pulses gently (.type-pulse). Restarts
+ *  when the text changes; under prefers-reduced-motion the full line shows at
+ *  once, still, with no cursor. */
 export function TypewriterText({
   segments,
   className = '',
@@ -72,7 +73,9 @@ export function TypewriterText({
   return (
     <p className={className}>
       <span className="sr-only">{full}</span>
-      <span aria-hidden="true">{parts}</span>
+      <span aria-hidden="true" className={shown === full.length ? 'type-pulse' : undefined}>
+        {parts}
+      </span>
     </p>
   );
 }
