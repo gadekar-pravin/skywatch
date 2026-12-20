@@ -1099,14 +1099,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Every Gemini call, prompt and reply, full width above the reasoning
-          chain. Runs recorded before these events existed have none. */}
-      {state.llmCalls.length > 0 && (
-        <div className="px-5 pt-4">
-          <LlmIoPanel calls={state.llmCalls} status={state.status} />
-        </div>
-      )}
-
       {/* Reasoning: the agent flow (sticky, wide screens only) beside the
           step cards it maps, so the graph and the trace read together. */}
       <div className="grid grid-cols-1 items-start gap-4 px-5 pb-4 pt-4 xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
@@ -1216,6 +1208,14 @@ export default function App() {
           )}
         </div>
       </section>
+
+      {/* Every Gemini call, prompt and reply, full width at the bottom of the
+          page. Runs recorded before these events existed have none. */}
+      {state.llmCalls.length > 0 && (
+        <div className="px-5 pb-6">
+          <LlmIoPanel calls={state.llmCalls} status={state.status} />
+        </div>
+      )}
       </div>
 
       {explainerOpen && (
