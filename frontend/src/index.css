@@ -13,6 +13,9 @@
   --font-serif: "EB Garamond", Garamond, "Times New Roman", serif;
 
   /* surfaces */
+  /* Page backdrop behind the panels: a neutral charcoal, so the Solarized
+     surfaces below read as the boxes that hold text. */
+  --color-page: #0b1014;
   --color-void: #002b36;
   --color-deck: #073642;
   --color-panel: #03313d;
@@ -77,7 +80,7 @@
 
 body {
   margin: 0;
-  background-color: var(--color-void);
+  background-color: var(--color-page);
   color: var(--color-body);
   font-family: var(--font-sans);
 }

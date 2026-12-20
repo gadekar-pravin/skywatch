@@ -34,6 +34,7 @@ import { GlobePanel } from './components/GlobePanel';
 import { InfoTip } from './components/InfoTip';
 import { PassCards } from './components/PassCards';
 import { SkyDomeSvg } from './components/SkyDomeSvg';
+import { Starfield } from './components/Starfield';
 import { LlmIoPanel } from './components/LlmIoPanel';
 import { TracePanel } from './components/TracePanel';
 import type { SkywatchBrandLiveElement } from './custom-elements';
@@ -595,11 +596,13 @@ export default function App() {
           : 'bg-sig-ok';
 
   return (
-    <div className="hud-grid min-h-screen bg-void font-sans text-[13px] text-body">
+    <div className="hud-grid min-h-screen font-sans text-[13px] text-body">
+      {/* Page backdrop: body paints --color-page, the starfield sits on it */}
+      <Starfield />
       {/* Top Mission Control Header */}
       <header
         ref={headerRef}
-        className="app-header z-30 flex flex-col gap-y-2.5 border-b border-line bg-deck/95 px-5 py-2.5 backdrop-blur-sm md:sticky md:top-0"
+        className="app-header z-30 flex flex-col gap-y-2.5 border-b border-line bg-page/95 px-5 py-2.5 md:px-10 backdrop-blur-sm md:sticky md:top-0"
       >
         <h1 className="sr-only">SkyWatch Mission Control</h1>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -835,7 +838,7 @@ export default function App() {
       {IS_STATIC_REPLAY && !introDismissed && (
         <section
           aria-labelledby="h-intro"
-          className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-beam/30 bg-beam/[0.07] px-5 py-3"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-beam/30 bg-beam/[0.07] px-5 py-3 md:px-10"
         >
           <div className="min-w-0 flex-1 basis-[28rem]">
             <h2 id="h-intro" className="hud-title text-beam">
@@ -879,7 +882,7 @@ export default function App() {
           the run's prompt once a run is on screen. */}
       <section
         aria-labelledby="h-mission"
-        className="border-b border-line bg-deck/70 px-5 py-4"
+        className="border-b border-line px-5 py-4 md:px-10 md:py-6"
       >
         <h2 id="h-mission" className="sr-only">
           Mission prompt
@@ -972,7 +975,7 @@ export default function App() {
             )}
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] border-beam bg-beam/[0.07] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] border-beam bg-[color-mix(in_srgb,var(--color-beam)_7%,var(--color-deck))] px-4 py-3">
             <span className="lbl text-beam">Mission</span>
             <p className="line-clamp-2 min-w-0 flex-1 text-[18px] font-semibold leading-snug text-white">
               {runPrompt ?? 'Loading the latest saved run…'}
@@ -1026,7 +1029,7 @@ export default function App() {
       {!IS_STATIC_REPLAY && state.status === 'idle' && state.steps.length === 0 && (
         <section
           aria-labelledby="h-onboarding"
-          className="px-5 pt-4"
+          className="px-5 pt-4 md:px-10 md:pt-8"
         >
           <div className="hud border-beam/30 px-4 py-3.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -1082,7 +1085,7 @@ export default function App() {
 
       {/* New-alert banner stays on the page; the full alerts panel is a drawer */}
       {!isReplay && latestBanner && (
-        <div className="px-5 pt-4">
+        <div className="px-5 pt-4 md:px-10 md:pt-8">
           <div className="step-in flex items-start justify-between gap-3 border border-sig-warn bg-sig-warn/15 p-2.5 text-xs text-sig-warn">
             <p role="status" aria-live="polite" className="min-w-0 flex-1 break-words">
               {latestBanner.message}
@@ -1101,7 +1104,7 @@ export default function App() {
 
       {/* Reasoning: the agent flow (sticky, wide screens only) beside the
           step cards it maps, so the graph and the trace read together. */}
-      <div className="grid grid-cols-1 items-start gap-4 px-5 pb-4 pt-4 xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 px-5 pb-4 pt-4 md:gap-8 md:px-10 md:pb-8 md:pt-8 xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
         {isWide && (
           <div className="flex max-h-[calc(100dvh_-_var(--header-h,0px)_-_2rem)] min-w-0 flex-col xl:sticky xl:top-[calc(var(--header-h,0px)_+_1rem)]">
             {state.steps.length > 0 ? (
@@ -1120,7 +1123,7 @@ export default function App() {
           </div>
         )}
 
-        <main className="min-w-0 space-y-4" aria-label="Agent reasoning chain">
+        <main className="min-w-0 space-y-4 md:space-y-8" aria-label="Agent reasoning chain">
           <TracePanel
             steps={state.steps}
             status={state.status}
@@ -1160,10 +1163,10 @@ export default function App() {
           the globe and sky dome it drives on the right, on screen together. */}
       <section
         id="instruments"
-        className="paper grid grid-cols-1 items-start gap-4 px-5 pb-6 xl:grid-cols-2"
+        className="paper grid grid-cols-1 items-start gap-4 px-5 pb-6 md:gap-8 md:px-10 md:pb-8 xl:grid-cols-2"
         aria-label="Orbital instruments"
       >
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-4 md:space-y-8">
           <PassCards
             key={`passes-${state.runId ?? 'idle'}`}
             passes={state.passes}
@@ -1191,7 +1194,7 @@ export default function App() {
         </div>
 
         <div className="min-w-0 space-y-2">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-8">
             <GlobePanel
               mode={state.mode}
               location={state.location}
@@ -1212,7 +1215,7 @@ export default function App() {
       {/* Every Gemini call, prompt and reply, full width at the bottom of the
           page. Runs recorded before these events existed have none. */}
       {state.llmCalls.length > 0 && (
-        <div className="px-5 pb-6">
+        <div className="px-5 pb-6 md:px-10 md:pb-8">
           <LlmIoPanel calls={state.llmCalls} status={state.status} />
         </div>
       )}

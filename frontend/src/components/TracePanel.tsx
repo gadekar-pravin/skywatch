@@ -62,7 +62,7 @@ export function TracePanel({
   const hasAnswer = steps.some((s) => s.kind === 'final' && s.answer);
 
   return (
-    <section className="space-y-3.5" aria-labelledby="h-trace">
+    <section className="space-y-3.5 md:space-y-8" aria-labelledby="h-trace">
       <div className="hud hud-ticks space-y-3.5 border-beam/40 p-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -247,7 +247,7 @@ export function TracePanel({
                 />
               ) : (
                 <div
-                  className={`hud mb-3 min-w-0 flex-1 space-y-2.5 p-3.5 ${look.card} ${
+                  className={`hud mb-3 min-w-0 flex-1 space-y-2.5 p-3.5 md:mb-6 ${look.card} ${
                     isPulsed ? 'step-pulse' : ''
                   }`}
                 >

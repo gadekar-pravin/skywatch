@@ -185,7 +185,7 @@ export function ExplainerPage({
       >
         {/* Sticky page bar: sits below the pinned app header (md+). In-page
             links scroll instead of changing the hash, which would leave the page. */}
-        <div className="sticky top-0 z-20 -mx-5 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-deck px-5 py-3 md:top-[var(--header-h,0px)]">
+        <div className="sticky top-0 z-20 -mx-5 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-page px-5 py-3 md:top-[var(--header-h,0px)]">
           <button
             type="button"
             onClick={onClose}
