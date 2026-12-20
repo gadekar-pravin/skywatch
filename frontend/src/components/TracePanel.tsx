@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { IS_STATIC_REPLAY } from '../api';
 import type { TraceStep } from '../types';
 import { FullReasoning } from './FullReasoning';
@@ -24,7 +25,7 @@ interface TracePanelProps {
   passIds: ReadonlySet<string>;
   onOpenPass: (passId: string) => void;
   /** Replaces the default line shown before a run starts */
-  idleMessage?: string;
+  idleContent?: ReactNode;
 }
 
 const ARTIFACT_ID = /^(geo|tle|pass|wx|score|alert)_\d+$/;
@@ -52,7 +53,7 @@ export function TracePanel({
   showStepStrip,
   passIds,
   onOpenPass,
-  idleMessage,
+  idleContent,
 }: TracePanelProps) {
   const statusTone =
     status === 'running'
@@ -90,12 +91,13 @@ export function TracePanel({
         </div>
 
         {status === 'idle' ? (
-          <p className="text-xs text-mute" role="status">
-            {idleMessage ??
-              (IS_STATIC_REPLAY
+          idleContent ?? (
+            <p className="text-xs text-mute" role="status">
+              {IS_STATIC_REPLAY
                 ? 'Loading recorded mission…'
-                : 'Waiting for a mission to start.')}
-          </p>
+                : 'Waiting for a mission to start.'}
+            </p>
+          )
         ) : (
           <div className="flex flex-wrap gap-x-7 gap-y-2.5">
             <div>

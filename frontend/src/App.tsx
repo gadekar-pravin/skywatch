@@ -456,6 +456,8 @@ export default function App() {
     events: SseEnvelope[];
   } | null>(null);
   const [replayCued, setReplayCued] = useState(false);
+  // The replay site's "press Start" tip, until closed for this visit
+  const [startTipClosed, setStartTipClosed] = useState(false);
 
   // Plays a fetched replay from the start. `speed` overrides the picker
   // (Skip to result plays at instant).
@@ -760,7 +762,7 @@ export default function App() {
                 onPointerDown={() => setReplayPickerUsed(true)}
                 disabled={isRunning}
                 className={`select max-w-[260px] ${
-                  replayPickerUsed
+                  replayPickerUsed || replayCued
                     ? ''
                     : showRunCallout
                       ? 'select-callout'
@@ -1037,14 +1039,41 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {replayCued || replayPlaying ? (
                   <>
-                    <button
-                      type="button"
-                      disabled={replayPlaying}
-                      onClick={() => void playReplay(loadedReplay)}
-                      className="btn btn-primary font-display text-sm uppercase tracking-[0.16em]"
-                    >
-                      {replayPlaying ? 'Playing…' : '▶ Start replay'}
-                    </button>
+                    <span className="relative">
+                      <button
+                        type="button"
+                        disabled={replayPlaying}
+                        onClick={() => void playReplay(loadedReplay)}
+                        className={`btn btn-primary font-display text-sm uppercase tracking-[0.16em] ${
+                          replayCued ? 'start-beckon' : ''
+                        }`}
+                      >
+                        {replayPlaying ? 'Playing…' : '▶ Start replay'}
+                      </button>
+                      {replayCued && !startTipClosed && !explainerOpen && (
+                        <div
+                          role="status"
+                          className="run-callout start-callout absolute left-0 top-full z-40 mt-3 flex w-[min(22rem,calc(100vw-2.5rem))] items-start gap-3 border border-brand-hi bg-deck py-2 pl-3 pr-1.5 text-left text-[12.5px] normal-case tracking-normal text-ink shadow-lg shadow-black/40 md:left-auto md:right-0"
+                        >
+                          <span>
+                            <span className="font-semibold text-brand-hi">
+                              ▲ Start here.
+                            </span>{' '}
+                            Press Start replay to watch the agent solve this
+                            mission step by step.
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Close tip"
+                            title="Close tip"
+                            onClick={() => setStartTipClosed(true)}
+                            className="btn min-h-7 border-transparent px-2 text-mute"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      )}
+                    </span>
                     <button
                       type="button"
                       onClick={() => void playReplay(loadedReplay, 'instant')}
@@ -1214,10 +1243,29 @@ export default function App() {
             showStepStrip={!isWide}
             passIds={passIds}
             onOpenPass={openPass}
-            idleMessage={
-              replayCued
-                ? 'Press Start replay to watch the agent think, call its tools and answer.'
-                : undefined
+            idleContent={
+              replayCued && loadedReplay ? (
+                <div className="flex flex-col items-center gap-3 py-6 text-center">
+                  <button
+                    type="button"
+                    onClick={() => void playReplay(loadedReplay)}
+                    className="btn btn-primary min-h-12 px-6 font-display text-sm uppercase tracking-[0.16em]"
+                  >
+                    ▶ Watch the agent solve it
+                  </button>
+                  <p className="max-w-md text-xs text-mute">
+                    Plays the recorded run step by step: each thought, tool
+                    call and result.{' '}
+                    <button
+                      type="button"
+                      onClick={() => void playReplay(loadedReplay, 'instant')}
+                      className="text-beam underline decoration-beam/50 underline-offset-2 hover:text-white"
+                    >
+                      Or skip to the result
+                    </button>
+                  </p>
+                </div>
+              ) : undefined
             }
           />
 

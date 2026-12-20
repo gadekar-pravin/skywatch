@@ -575,6 +575,31 @@ dialog[open].hud-dialog {
   transform: rotate(45deg);
 }
 
+/* Replay site: the Start replay button while a run waits for it. Gold rings
+   spread from it, and a callout under it points at it (.start-callout). */
+.start-beckon {
+  animation: startRing 2s ease-out infinite;
+}
+
+@keyframes startRing {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand-hi) 65%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--color-brand-hi) 0%, transparent);
+  }
+}
+
+/* From md up the button sits at the right of the mission box, so the
+   callout hangs right-aligned and its arrow moves to the right. */
+@media (min-width: 48rem) {
+  .start-callout::before {
+    left: auto;
+    right: 28px;
+  }
+}
+
 @keyframes calloutIn {
   from {
     opacity: 0;
@@ -620,6 +645,11 @@ dialog[open].hud-dialog {
   .select-callout,
   .run-callout {
     animation: none;
+  }
+  .start-beckon {
+    animation: none;
+    outline: 2px solid var(--color-brand-hi);
+    outline-offset: 2px;
   }
 }
 
