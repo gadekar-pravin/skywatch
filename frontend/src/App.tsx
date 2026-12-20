@@ -1277,13 +1277,9 @@ export default function App() {
             }
           />
 
+          {/* Always shown, so visitors see the comparison exists before a run */}
           <BareLlmDiff
-            visible={
-              state.bareResult !== null ||
-              (state.mode === 'live' &&
-                state.status === 'running' &&
-                state.compareBareLlm)
-            }
+            compareBareLlm={state.compareBareLlm}
             mode={state.mode}
             bareResult={state.bareResult}
             model={state.model || selectedModel}

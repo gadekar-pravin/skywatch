@@ -1,3 +1,4 @@
+import { IS_STATIC_REPLAY } from '../api';
 import type {
   BareLlmResult,
   PassesArtifact,
@@ -7,7 +8,8 @@ import type {
 } from '../types';
 
 interface BareLlmDiffProps {
-  visible: boolean;
+  /** Whether the run being shown asked for the no-tools comparison */
+  compareBareLlm: boolean;
   mode: 'idle' | 'live' | 'replay';
   bareResult: BareLlmResult | null;
   model: string;
@@ -19,7 +21,7 @@ interface BareLlmDiffProps {
 }
 
 export function BareLlmDiff({
-  visible,
+  compareBareLlm,
   mode,
   bareResult,
   model,
@@ -29,8 +31,6 @@ export function BareLlmDiff({
   score,
   status,
 }: BareLlmDiffProps) {
-  if (!visible) return null;
-
   const topRanked = score?.ranked[0] ?? null;
   const topPass =
     topRanked && passes
@@ -77,16 +77,26 @@ export function BareLlmDiff({
                   Bare call error: {bareResult.error ?? 'unavailable'}
                 </span>
               )
-            ) : status === 'running' ? (
+            ) : status === 'running' && compareBareLlm ? (
               <span className="text-mute">
-                Running parallel no-tools comparison
+                {mode === 'replay'
+                  ? 'The recorded no-tools answer appears when the replay reaches it'
+                  : 'Running parallel no-tools comparison'}
                 <span className="blink" aria-hidden="true">
                   ▍
                 </span>
               </span>
+            ) : status === 'idle' ? (
+              <span className="text-dim">
+                {IS_STATIC_REPLAY
+                  ? 'Start a replay to see the same question answered without tools.'
+                  : 'Run a mission to see the same question answered without tools.'}
+              </span>
             ) : (
               <span className="text-dim">
-                Enable &ldquo;Compare bare LLM&rdquo; before starting a run.
+                {compareBareLlm
+                  ? 'No no-tools answer was recorded for this run.'
+                  : 'This run was recorded without the no-tools comparison.'}
               </span>
             )}
           </div>
@@ -95,7 +105,7 @@ export function BareLlmDiff({
         {/* SkyWatch structured grounded summary */}
         <div className="border border-sig-ok/50 bg-sig-ok/5 p-3">
           <span className="chip chip-solid-ok">
-            {mode === 'replay'
+            {mode === 'replay' || IS_STATIC_REPLAY
               ? 'SkyWatch (Recorded Tools)'
               : 'SkyWatch (Live Tools)'}
           </span>
@@ -150,7 +160,9 @@ export function BareLlmDiff({
           ) : (
             <div className="mt-2.5 space-y-2 text-xs text-mute">
               <p>
-                {status === 'running'
+                {status === 'idle'
+                  ? 'SkyWatch’s top-ranked pass appears here once a run has ranked one.'
+                  : status === 'running'
                   ? 'Waiting for orbit, weather, and ranking tool results…'
                   : passes && passes.passes.length > 0
                     ? `${passes.passes.length} pass${passes.passes.length === 1 ? '' : 'es'} predicted, but none were ranked as a winner under the requested constraints.`
