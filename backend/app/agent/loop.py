@@ -27,14 +27,16 @@ MAX_CONSECUTIVE_FORMAT_RETRIES = 2
 MAX_LLM_TRANSIENT_RETRIES = 3
 LLM_CALL_TIMEOUT_S = 30.0
 BARE_LLM_TIMEOUT_S = 30.0
+BARE_LLM_CALL_ID = "llm_bare"
 
 
 @dataclass(frozen=True)
 class LLMReply:
-    """One agent-turn reply: the JSON envelope text plus Gemini's native thought summary, if any."""
+    """One Gemini reply: its text, Gemini's native thought summary and token usage, if any."""
 
     text: str | None
     thought_summary: str | None = None
+    usage: dict[str, int] | None = None
 
 
 class LLMBackend(Protocol):
@@ -54,7 +56,7 @@ class LLMBackend(Protocol):
         system_instruction: str,
         contents: list[dict[str, str]],
         timeout_s: float = BARE_LLM_TIMEOUT_S,
-    ) -> str | None: ...
+    ) -> LLMReply: ...
 
 
 def _is_transient_llm_error(exc: Exception) -> bool:
@@ -119,6 +121,20 @@ class GeminiBackend:
         )
         return text or None
 
+    @staticmethod
+    def _usage(resp: types.GenerateContentResponse) -> dict[str, int] | None:
+        um = resp.usage_metadata
+        if um is None:
+            return None
+        counts = {
+            "prompt_tokens": um.prompt_token_count,
+            "output_tokens": um.candidates_token_count,
+            "thought_tokens": um.thoughts_token_count,
+            "total_tokens": um.total_token_count,
+        }
+        usage = {k: v for k, v in counts.items() if isinstance(v, int)}
+        return usage or None
+
     async def generate_json(
         self,
         *,
@@ -140,7 +156,7 @@ class GeminiBackend:
         )
         if resp is None:
             return LLMReply(text=None)
-        return LLMReply(text=resp.text, thought_summary=self._thought_summary(resp))
+        return LLMReply(text=resp.text, thought_summary=self._thought_summary(resp), usage=self._usage(resp))
 
     async def generate_text(
         self,
@@ -149,7 +165,7 @@ class GeminiBackend:
         system_instruction: str,
         contents: list[dict[str, str]],
         timeout_s: float = BARE_LLM_TIMEOUT_S,
-    ) -> str | None:
+    ) -> LLMReply:
         cfg = types.GenerateContentConfig(
             system_instruction=system_instruction,
             temperature=0.2,
@@ -157,7 +173,9 @@ class GeminiBackend:
         resp = await self._call_with_retry(
             model=model, contents=contents, config=cfg, timeout_s=timeout_s
         )
-        return resp.text if resp is not None else None
+        if resp is None:
+            return LLMReply(text=None)
+        return LLMReply(text=resp.text, usage=self._usage(resp))
 
 
 class RunEventBus:
@@ -351,19 +369,37 @@ class AgentRunner:
         prompt: str,
         utc_now_iso_str: str,
         bus: RunEventBus,
+        emitted: set[str],
     ) -> dict[str, Any]:
+        """`emitted` records the event types already published, so the run's
+        timeout fallback never repeats one if this task is cancelled late."""
+        system_instruction = build_bare_system_prompt(utc_now_iso_str)
+        contents = [{"role": "user", "text": prompt}]
+        await bus.emit(
+            "llm_request",
+            {
+                "call_id": BARE_LLM_CALL_ID,
+                "call": "bare",
+                "model": model,
+                "system_instruction": system_instruction,
+                "new_messages": [dict(c) for c in contents],
+                "message_count": len(contents),
+            },
+        )
         t0 = time.perf_counter()
+        reply: LLMReply | None = None
         try:
-            text = await asyncio.wait_for(
+            reply = await asyncio.wait_for(
                 backend.generate_text(
                     model=model,
-                    system_instruction=build_bare_system_prompt(utc_now_iso_str),
-                    contents=[{"role": "user", "text": prompt}],
+                    system_instruction=system_instruction,
+                    contents=contents,
                     timeout_s=BARE_LLM_TIMEOUT_S,
                 ),
                 timeout=BARE_LLM_TIMEOUT_S,
             )
             elapsed_ms = int((time.perf_counter() - t0) * 1000)
+            text = reply.text
             if not text or not text.strip():
                 result = {"status": "error", "text": "", "latency_ms": elapsed_ms, "error": "Empty bare LLM response"}
             else:
@@ -376,7 +412,21 @@ class AgentRunner:
                 "latency_ms": elapsed_ms,
                 "error": f"Bare LLM timeout ({BARE_LLM_TIMEOUT_S:g}s)" if isinstance(exc, asyncio.TimeoutError) else str(exc),
             }
+        await bus.emit(
+            "llm_response",
+            {
+                "call_id": BARE_LLM_CALL_ID,
+                "call": "bare",
+                "status": result["status"],
+                "text": (reply.text or "") if reply is not None else "",
+                "latency_ms": elapsed_ms,
+                **({"usage": reply.usage} if reply is not None and reply.usage else {}),
+                **({"error": result["error"]} if "error" in result else {}),
+            },
+        )
+        emitted.add("llm_response")
         await bus.emit("bare_llm_result", result)
+        emitted.add("bare_llm_result")
         return result
 
     async def _execute_run(
@@ -423,6 +473,10 @@ class AgentRunner:
         bare_task: asyncio.Task[dict[str, Any]] | None = None
         bare_deadline: float = 0.0
         bare_result: dict[str, Any] | None = None
+        bare_emitted: set[str] = set()
+        # llm_request events carry only the messages added since the previous call
+        llm_calls = 0
+        messages_sent = 0
 
         try:
             backend = self._get_backend()
@@ -444,6 +498,7 @@ class AgentRunner:
                         prompt=prompt,
                         utc_now_iso_str=utc_now_iso_str,
                         bus=bus,
+                        emitted=bare_emitted,
                     )
                 )
 
@@ -469,6 +524,21 @@ class AgentRunner:
                     "system_instruction": system_prompt,
                     "contents": [dict(c) for c in contents],
                 }
+                llm_calls += 1
+                call_id = f"llm_{llm_calls}"
+                await bus.emit(
+                    "llm_request",
+                    {
+                        "call_id": call_id,
+                        "call": "agent",
+                        "iteration": iteration,
+                        "model": model,
+                        **({"system_instruction": system_prompt} if messages_sent == 0 else {}),
+                        "new_messages": [dict(c) for c in contents[messages_sent:]],
+                        "message_count": len(contents),
+                    },
+                )
+                messages_sent = len(contents)
                 t_llm = time.perf_counter()
                 try:
                     reply = await backend.generate_json(
@@ -480,6 +550,18 @@ class AgentRunner:
                 except Exception as exc:
                     fail_code = "LLM_ERROR"
                     fail_message = f"Gemini API call failed on iteration {iteration}: {exc}"
+                    await bus.emit(
+                        "llm_response",
+                        {
+                            "call_id": call_id,
+                            "call": "agent",
+                            "iteration": iteration,
+                            "status": "error",
+                            "text": "",
+                            "latency_ms": int((time.perf_counter() - t_llm) * 1000),
+                            "error": str(exc),
+                        },
+                    )
                     log_records.append(
                         {
                             "run_id": run_id,
@@ -500,6 +582,19 @@ class AgentRunner:
                 raw_text = reply.text
                 thought_summary = reply.thought_summary
                 thought_payload_extra = {"thought_summary": thought_summary} if thought_summary else {}
+                await bus.emit(
+                    "llm_response",
+                    {
+                        "call_id": call_id,
+                        "call": "agent",
+                        "iteration": iteration,
+                        "status": "ok",
+                        "text": raw_text or "",
+                        "latency_ms": llm_ms,
+                        **thought_payload_extra,
+                        **({"usage": reply.usage} if reply.usage else {}),
+                    },
+                )
 
                 try:
                     parsed = parse_react_envelope(raw_text)
@@ -882,7 +977,20 @@ class AgentRunner:
                         "latency_ms": int(BARE_LLM_TIMEOUT_S * 1000),
                         "error": f"Bare LLM timeout ({BARE_LLM_TIMEOUT_S:g}s)" if isinstance(exc, asyncio.TimeoutError) else str(exc),
                     }
-                    await bus.emit("bare_llm_result", bare_result)
+                    if "llm_response" not in bare_emitted:
+                        await bus.emit(
+                            "llm_response",
+                            {
+                                "call_id": BARE_LLM_CALL_ID,
+                                "call": "bare",
+                                "status": "error",
+                                "text": "",
+                                "latency_ms": bare_result["latency_ms"],
+                                "error": bare_result["error"],
+                            },
+                        )
+                    if "bare_llm_result" not in bare_emitted:
+                        await bus.emit("bare_llm_result", bare_result)
 
             total_ms = int((time.perf_counter() - t_run_start) * 1000)
             await self.db.finish_run(run_id, run_status)

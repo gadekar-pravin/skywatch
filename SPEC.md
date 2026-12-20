@@ -105,7 +105,7 @@ skywatch/
 ├── .env.example, .gitignore, README.md, SPEC.md
 ```
 
-Frontend components: `GlobePanel`, `SkyDomeSvg`, `CloudDopplerSvg`, `PassCards`, `TracePanel`, `BareLlmDiff`, `AlertsPanel`, `ExportDialog`.
+Frontend components: `GlobePanel`, `SkyDomeSvg`, `CloudDopplerSvg`, `PassCards`, `TracePanel`, `LlmIoPanel`, `BareLlmDiff`, `AlertsPanel`, `ExportDialog`.
 
 ## 3. ReAct agent loop and LLM contract
 
@@ -319,6 +319,8 @@ Every event is persisted to `run_events` with `UNIQUE(run_id, seq)` under a per-
 | `tool_error` | `step_id, tool_name, code, summary, observation, latency_ms` |
 | `artifact_update` | `artifact_id, kind, payload` |
 | `bare_llm_result` | `status, text, latency_ms, error?` |
+| `llm_request` | `call_id` (`llm_N` per agent call, `llm_bare` for the bare-LLM call), `call` (`agent` or `bare`), `iteration?, model, system_instruction?` (first agent call and the bare call only), `new_messages` (`[{role, text}]` added since the previous agent call), `message_count` (total messages sent). Emitted just before each Gemini call |
+| `llm_response` | `call_id, call, iteration?, status` (`ok` or `error`), `text` (raw reply), `thought_summary?, latency_ms, usage?` (`prompt_tokens, output_tokens, thought_tokens, total_tokens`, as Gemini reports them), `error?`. Emitted when the call returns, before any event it produces |
 | `final_answer` | `step_id, answer, evidence_refs, dropped_refs` |
 | `run_completed` | `total_steps, total_ms, self_corrections` |
 | `run_failed` | `code, message` |
@@ -375,6 +377,7 @@ Production version of the approved mockup. Stack: React, Vite, TypeScript, Tailw
 - **SkyDomeSvg**: north at top, east at left (looking up), rings at 0°, 30°, 60°, solid sunlit and dashed eclipsed segments, AOS, culmination and LOS markers.
 - **CloudDopplerSvg**: pure SVG, hourly cloud bars with pass markers and cloud limit, plus the Doppler curve for the selected pass.
 - **PassCards**: selecting a card updates globe, sky dome, chart, and highlights the scoring step.
+- **LlmIoPanel**: full-width, scrollable box above the reasoning chain listing every Gemini call from `llm_request`/`llm_response`: the prompt (system instruction once, then only new messages, each labelled as user question, tool result, SkyWatch instruction or the model's previous reply) and the response with thought summary, latency and token counts. A Readable/Exact text toggle switches between indented `key: value` rendering of JSON and the exact text sent. It follows new calls while scrolled to the bottom. Hidden for runs recorded without these events.
 - **TracePanel**: step cards with tool name, status (`OK`, `ERROR`, `SELF-CORRECTED`, `FINAL`), latency, thought, a native `<details open>` "Full reasoning" block with Gemini's thought summary when present, summary, and native `<details>` for JSON. Final card shows clickable `[step_N]` evidence pills.
 - **BareLlmDiff**: side-by-side panel displaying the bare LLM's raw response alongside SkyWatch's structured pass metrics and tool provenance.
 - **AlertsPanel**: watchers, recent deliveries, `ntfy` slug validation, Simulate trigger, and explicit Test push, with labelled banners.

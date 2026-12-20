@@ -34,11 +34,39 @@ export interface SseEnvelope {
     | 'tool_error'
     | 'artifact_update'
     | 'bare_llm_result'
+    | 'llm_request'
+    | 'llm_response'
     | 'final_answer'
     | 'run_completed'
     | 'run_failed';
   step_id?: string;
   payload: Record<string, unknown>;
+}
+
+/** One Gemini call as SkyWatch sent it and got it back. `newMessages` holds
+ *  only the messages added since the previous call of the same run; the
+ *  system instruction appears on the first call only. */
+export interface LlmCall {
+  callId: string;
+  call: 'agent' | 'bare';
+  iteration?: number;
+  model: string;
+  systemInstruction?: string;
+  newMessages: Array<{ role: string; text: string }>;
+  messageCount: number;
+  response?: {
+    status: 'ok' | 'error';
+    text: string;
+    thoughtSummary?: string;
+    latencyMs?: number;
+    usage?: {
+      prompt_tokens?: number;
+      output_tokens?: number;
+      thought_tokens?: number;
+      total_tokens?: number;
+    };
+    error?: string;
+  };
 }
 
 export interface LocationArtifact {

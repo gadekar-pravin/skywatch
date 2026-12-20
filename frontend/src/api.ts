@@ -152,6 +152,8 @@ const RUN_EVENT_TYPES: SseEnvelope['type'][] = [
   'tool_error',
   'artifact_update',
   'bare_llm_result',
+  'llm_request',
+  'llm_response',
   'final_answer',
   'run_completed',
   'run_failed',

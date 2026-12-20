@@ -1,5 +1,6 @@
 import type {
   BareLlmResult,
+  LlmCall,
   LocationArtifact,
   PassesArtifact,
   ScoreArtifact,
@@ -32,6 +33,7 @@ export interface RunState {
   scoreStepId: string | null;
   selectedPassId: string | null;
   bareResult: BareLlmResult | null;
+  llmCalls: LlmCall[];
   totalMs: number | null;
   selfCorrections: number;
   errorMessage: string | null;
@@ -60,6 +62,7 @@ export const INITIAL_RUN_STATE: RunState = {
   scoreStepId: null,
   selectedPassId: null,
   bareResult: null,
+  llmCalls: [],
   totalMs: null,
   selfCorrections: 0,
   errorMessage: null,
@@ -302,6 +305,53 @@ export function runReducer(state: RunState, action: RunAction): RunState {
           error: typeof p.error === 'string' ? p.error : undefined,
         },
       };
+
+    case 'llm_request': {
+      const callId = String(p.call_id ?? `llm_seq_${ev.seq}`);
+      const call: LlmCall = {
+        callId,
+        call: p.call === 'bare' ? 'bare' : 'agent',
+        iteration: typeof p.iteration === 'number' ? p.iteration : undefined,
+        model: String(p.model ?? state.model),
+        systemInstruction:
+          typeof p.system_instruction === 'string' ? p.system_instruction : undefined,
+        newMessages: Array.isArray(p.new_messages)
+          ? (p.new_messages as Array<Record<string, unknown>>).map((m) => ({
+              role: String(m.role ?? ''),
+              text: String(m.text ?? ''),
+            }))
+          : [],
+        messageCount: Number(p.message_count ?? 0),
+      };
+      const rest = state.llmCalls.filter((c) => c.callId !== callId);
+      return { ...state, llmCalls: [...rest, call] };
+    }
+
+    case 'llm_response': {
+      const callId = String(p.call_id ?? '');
+      const idx = state.llmCalls.findIndex((c) => c.callId === callId);
+      if (idx === -1) return state;
+      const usage =
+        p.usage && typeof p.usage === 'object'
+          ? (p.usage as NonNullable<LlmCall['response']>['usage'])
+          : undefined;
+      const llmCalls = [...state.llmCalls];
+      llmCalls[idx] = {
+        ...llmCalls[idx],
+        response: {
+          status: p.status === 'error' ? 'error' : 'ok',
+          text: String(p.text ?? ''),
+          thoughtSummary:
+            typeof p.thought_summary === 'string' && p.thought_summary
+              ? p.thought_summary
+              : undefined,
+          latencyMs: typeof p.latency_ms === 'number' ? p.latency_ms : undefined,
+          usage,
+          error: typeof p.error === 'string' ? p.error : undefined,
+        },
+      };
+      return { ...state, llmCalls };
+    }
 
     case 'final_answer': {
       const stepId = String(p.step_id ?? ev.step_id ?? `step_${state.steps.length + 1}`);

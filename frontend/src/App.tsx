@@ -34,6 +34,7 @@ import { GlobePanel } from './components/GlobePanel';
 import { InfoTip } from './components/InfoTip';
 import { PassCards } from './components/PassCards';
 import { SkyDomeSvg } from './components/SkyDomeSvg';
+import { LlmIoPanel } from './components/LlmIoPanel';
 import { TracePanel } from './components/TracePanel';
 import type { SkywatchBrandLiveElement } from './custom-elements';
 import { INITIAL_RUN_STATE, runReducer } from './state/runReducer';
@@ -1095,6 +1096,14 @@ export default function App() {
               Dismiss
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Every Gemini call, prompt and reply, full width above the reasoning
+          chain. Runs recorded before these events existed have none. */}
+      {state.llmCalls.length > 0 && (
+        <div className="px-5 pt-4">
+          <LlmIoPanel calls={state.llmCalls} status={state.status} />
         </div>
       )}
 

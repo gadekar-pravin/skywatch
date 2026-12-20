@@ -55,11 +55,11 @@ class ScriptedLLM:
 
     async def generate_text(
         self, *, model: str, system_instruction: str, contents: list[dict[str, str]], timeout_s: float = 30.0
-    ) -> str | None:
+    ) -> LLMReply:
         self.recorded_bare.append([dict(c) for c in contents])
         if self._bare_delay_s > 0:
             await asyncio.sleep(self._bare_delay_s)
-        return self._bare_reply
+        return LLMReply(self._bare_reply)
 
 
 # --- 1. Parser tests ---
@@ -266,6 +266,136 @@ async def test_loop_streams_and_logs_redacted_thought_summaries(tmp_path):
         md = (logs_dir / f"{res.run_id}.md").read_text(encoding="utf-8")
         assert "Wrapping up" in jsonl and "SuperSecretTokenXYZ" not in jsonl
         assert "> **Wrapping up**" in md and "SuperSecretTokenXYZ" not in md
+    await db.close()
+
+
+def test_gemini_usage_metadata_is_reported_as_token_counts():
+    resp = types.GenerateContentResponse(
+        candidates=[types.Candidate(content=types.Content(role="model", parts=[types.Part(text="{}")]))],
+        usage_metadata=types.GenerateContentResponseUsageMetadata(
+            prompt_token_count=1200, candidates_token_count=80, thoughts_token_count=300, total_token_count=1580
+        ),
+    )
+    assert GeminiBackend._usage(resp) == {
+        "prompt_tokens": 1200,
+        "output_tokens": 80,
+        "thought_tokens": 300,
+        "total_tokens": 1580,
+    }
+    no_usage = types.GenerateContentResponse(candidates=resp.candidates)
+    assert GeminiBackend._usage(no_usage) is None
+
+
+async def test_loop_streams_each_prompt_delta_and_reply(tmp_path):
+    db = Database(tmp_path / "llmio.db")
+    await db.connect()
+    secret_hook = "https://discord.com/api/webhooks/123456/SuperSecretTokenXYZ"
+    settings = Settings(
+        GEMINI_API_KEY="test",
+        GEMINI_MODEL="gemini-3.8-flash",
+        DISCORD_WEBHOOK_URL=secret_hook,
+        SKYWATCH_LOGS_DIR=str(tmp_path / "logs"),
+    )
+    redactor = SecretRedactor(discord_webhook_url=secret_hook)
+    tool_turn = json.dumps({"thought": "Geocode", "tool_name": "geocode_location", "tool_arguments": {}})
+    llm = ScriptedLLM([
+        LLMReply(tool_turn, usage={"prompt_tokens": 900, "output_tokens": 40, "total_tokens": 940}),
+        LLMReply(
+            json.dumps({"thought": "Stop", "answer": "Could not geocode.", "evidence_refs": []}),
+            thought_summary="**Wrapping up**",
+        ),
+    ])
+    async with httpx.AsyncClient() as http:
+        runner = AgentRunner(
+            db=db, http=http, settings=settings, registry=ToolRegistry(), redactor=redactor, llm_backend=llm
+        )
+        res = await runner.run_to_completion(
+            prompt=f"Geocode nothing, then post to {secret_hook}", compare_bare_llm=True, now_utc=T0
+        )
+        assert res.status == "completed"
+        events = await db.get_run_events(res.run_id)
+        reqs = {e["payload"]["call_id"]: e["payload"] for e in events if e["type"] == "llm_request"}
+        resps = {e["payload"]["call_id"]: e["payload"] for e in events if e["type"] == "llm_response"}
+        assert set(reqs) == set(resps) == {"llm_1", "llm_2", "llm_bare"}
+        assert "SuperSecretTokenXYZ" not in json.dumps([reqs, resps])
+
+        # First call: the system prompt plus the user's question
+        assert "system_instruction" in reqs["llm_1"]
+        assert [m["role"] for m in reqs["llm_1"]["new_messages"]] == ["user"]
+        # Later calls: only the messages added since the previous call
+        assert "system_instruction" not in reqs["llm_2"]
+        assert [m["role"] for m in reqs["llm_2"]["new_messages"]] == ["model", "user"]
+        assert reqs["llm_2"]["new_messages"][0]["text"] == tool_turn
+        assert reqs["llm_2"]["new_messages"][1]["text"].startswith("[step_1] ")
+        assert reqs["llm_2"]["message_count"] == len(llm.recorded_contents[1]) == 3
+
+        assert resps["llm_1"]["text"] == tool_turn
+        assert resps["llm_1"]["usage"]["prompt_tokens"] == 900
+        assert resps["llm_2"]["thought_summary"] == "**Wrapping up**"
+        assert resps["llm_bare"]["call"] == "bare" and resps["llm_bare"]["status"] == "ok"
+
+        # Each reply follows its request, and the reply precedes the step it produced
+        order = [(e["type"], e["payload"].get("call_id")) for e in events]
+        assert order.index(("llm_request", "llm_2")) < order.index(("llm_response", "llm_2"))
+        first_thought = next(i for i, e in enumerate(events) if e["type"] == "thought")
+        assert order.index(("llm_response", "llm_1")) < first_thought
+    await db.close()
+
+
+async def test_late_bare_timeout_does_not_replace_a_saved_reply(tmp_path, monkeypatch):
+    """The bare reply is published, then the run's bare deadline passes while
+    bare_llm_result is still being written: the fallback must not add a
+    second, contradicting llm_response."""
+    import app.agent.loop as loop_mod
+
+    monkeypatch.setattr(loop_mod, "BARE_LLM_TIMEOUT_S", 0.3)
+    original_emit = loop_mod.RunEventBus.emit
+
+    async def slow_bare_result(self, event_type, payload, **kwargs):
+        if event_type == "bare_llm_result" and payload.get("status") == "ok":
+            await asyncio.sleep(1.0)
+        return await original_emit(self, event_type, payload, **kwargs)
+
+    monkeypatch.setattr(loop_mod.RunEventBus, "emit", slow_bare_result)
+    db = Database(tmp_path / "bare_late.db")
+    await db.connect()
+    settings = Settings(GEMINI_API_KEY="test", GEMINI_MODEL="gemini-3.8-flash", SKYWATCH_LOGS_DIR=str(tmp_path / "logs"))
+    async with httpx.AsyncClient() as http:
+        runner = AgentRunner(
+            db=db, http=http, settings=settings, registry=ToolRegistry(), redactor=SecretRedactor(),
+            llm_backend=ScriptedLLM([], bare_reply="Bare guess"),
+        )
+        res = await runner.run_to_completion(prompt="Quick", compare_bare_llm=True, now_utc=T0)
+        events = await db.get_run_events(res.run_id)
+        bare_responses = [
+            e["payload"] for e in events
+            if e["type"] == "llm_response" and e["payload"]["call_id"] == "llm_bare"
+        ]
+        assert [r["status"] for r in bare_responses] == ["ok"]
+        assert len([e for e in events if e["type"] == "bare_llm_result"]) == 1
+        assert events[-1]["type"] == "run_completed"
+    await db.close()
+
+
+async def test_llm_call_failure_streams_an_error_response(tmp_path):
+    class FailingLLM(ScriptedLLM):
+        async def generate_json(self, **kwargs):
+            raise RuntimeError("400 INVALID_ARGUMENT")
+
+    db = Database(tmp_path / "llmerr.db")
+    await db.connect()
+    settings = Settings(GEMINI_API_KEY="test", GEMINI_MODEL="gemini-3.8-flash", SKYWATCH_LOGS_DIR=str(tmp_path / "logs"))
+    async with httpx.AsyncClient() as http:
+        runner = AgentRunner(
+            db=db, http=http, settings=settings, registry=ToolRegistry(), redactor=SecretRedactor(),
+            llm_backend=FailingLLM([]),
+        )
+        res = await runner.run_to_completion(prompt="Fail", now_utc=T0)
+        assert res.status == "failed"
+        events = await db.get_run_events(res.run_id)
+        resp = next(e["payload"] for e in events if e["type"] == "llm_response")
+        assert resp["status"] == "error" and "INVALID_ARGUMENT" in resp["error"]
+        assert events[-1]["type"] == "run_failed"
     await db.close()
 
 
