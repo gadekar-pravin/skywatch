@@ -1,6 +1,7 @@
 /** Facts from the recorded Pune run that the How It Works visuals draw on
- *  (logs/run_20261219_112213_caad6e.md). Kept in one place so every section
- *  tells the same story, and fixed so the page needs no API data. */
+ *  (logs/run_20261219_112213_caad6e.md, removed after commit 6049078; see git
+ *  history). Kept in one place so every section tells the same story, and
+ *  fixed so the page needs no API data. */
 export const PUNE_RUN = {
   recordedOn: '19 Dec 2026',
   place: 'Pune',
@@ -22,7 +23,7 @@ export const PUNE_RUN = {
 } as const;
 
 /** A real self-correction from another recording of the same Pune question
- *  (logs/run_20261219_120100_eb6107.md, step_2). */
+ *  (run_20261219_120100_eb6107, step_2; never committed). */
 export const ISS_AMBIGUITY = {
   query: 'ISS',
   matches: 18,

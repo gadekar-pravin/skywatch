@@ -16,7 +16,8 @@ interface Lap {
 }
 
 /** The recorded Pune run's five tool calls, one per lap of the loop. `uses`
- *  matches the arguments in logs/run_20261219_112213_caad6e.jsonl. */
+ *  matches the arguments in logs/run_20261219_112213_caad6e.jsonl (in git
+ *  history up to commit 6049078). */
 const LAPS: readonly Lap[] = [
   { tool: 'Find location', toolIndex: 0, ticket: 'geo_1', uses: [], result: `${PUNE_RUN.place}: ${PUNE_RUN.lat}, ${PUNE_RUN.lon}` },
   { tool: 'Get orbit', toolIndex: 1, ticket: 'tle_1', uses: [], result: `ISS orbit data, ${PUNE_RUN.tleAgeHours} h old` },
