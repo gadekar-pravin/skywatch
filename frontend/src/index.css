@@ -39,6 +39,10 @@
   --color-sig-warn: #e8803e;
   --color-sig-final: #9a9ee6;
   --color-sig-final-hi: #cdcff3;
+  /* Gemini's native thought summaries (Full reasoning): lightened Solarized
+     magenta, a hue no status uses. reason-hi is >= 4.5:1 on its tinted panel. */
+  --color-reason: #e879b0;
+  --color-reason-hi: #f0a6cb;
 }
 
 :root {
@@ -369,6 +373,19 @@ body {
   }
   .answer-md hr {
     border-color: var(--color-line);
+  }
+  /* Full reasoning panels: headings and bold lead-ins take the reasoning hue
+     so the block reads apart from the agent's own output. */
+  .reasoning-md :is(h1, h2, h3, h4, h5, h6),
+  .reasoning-md strong {
+    color: var(--color-reason-hi);
+  }
+  .reasoning-md li::marker {
+    color: var(--color-reason);
+  }
+  /* Beam blue drops to ~4.3:1 on the magenta tint; lift it to stay >= 4.5:1. */
+  .reasoning-md :is(a, code) {
+    color: #7cbde9;
   }
 }
 

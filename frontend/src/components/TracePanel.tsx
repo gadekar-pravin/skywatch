@@ -1,5 +1,6 @@
 import { IS_STATIC_REPLAY } from '../api';
 import type { TraceStep } from '../types';
+import { FullReasoning } from './FullReasoning';
 import { InfoTip } from './InfoTip';
 import { MissionResult } from './MissionResult';
 import { stepHumanTitle, stepLook, stepStatusLabel, stepTitle } from './stepLook';
@@ -320,6 +321,14 @@ export function TracePanel({
                       </>
                     )}
                   </dl>
+
+                  {s.thoughtSummary && (
+                    <FullReasoning
+                      key={s.thoughtSummary}
+                      summary={s.thoughtSummary}
+                      stepId={s.stepId}
+                    />
+                  )}
 
                   {s.kind === 'tool' && (
                     <details className="trace-details">

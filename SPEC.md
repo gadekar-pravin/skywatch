@@ -312,7 +312,7 @@ Every event is persisted to `run_events` with `UNIQUE(run_id, seq)` under a per-
 |---|---|
 | `run_started` | `prompt, model, utc_now, compare_bare_llm` |
 | `iteration_started` | `iteration, max_iterations` |
-| `thought` | `step_id, iteration, thought` |
+| `thought` | `step_id, iteration, thought, thought_summary?` (Gemini's native thought summary for that turn, when the model returned one) |
 | `format_error` | `iteration, reason, retry_count` |
 | `tool_call` | `step_id, iteration, tool_name, args` |
 | `tool_result` | `step_id, tool_name, status, summary, observation, artifact_ids, latency_ms, self_corrected` |
@@ -375,7 +375,7 @@ Production version of the approved mockup. Stack: React, Vite, TypeScript, Tailw
 - **SkyDomeSvg**: north at top, east at left (looking up), rings at 0°, 30°, 60°, solid sunlit and dashed eclipsed segments, AOS, culmination and LOS markers.
 - **CloudDopplerSvg**: pure SVG, hourly cloud bars with pass markers and cloud limit, plus the Doppler curve for the selected pass.
 - **PassCards**: selecting a card updates globe, sky dome, chart, and highlights the scoring step.
-- **TracePanel**: step cards with tool name, status (`OK`, `ERROR`, `SELF-CORRECTED`, `FINAL`), latency, thought, summary, and native `<details>` for JSON. Final card shows clickable `[step_N]` evidence pills.
+- **TracePanel**: step cards with tool name, status (`OK`, `ERROR`, `SELF-CORRECTED`, `FINAL`), latency, thought, a native `<details open>` "Full reasoning" block with Gemini's thought summary when present, summary, and native `<details>` for JSON. Final card shows clickable `[step_N]` evidence pills.
 - **BareLlmDiff**: side-by-side panel displaying the bare LLM's raw response alongside SkyWatch's structured pass metrics and tool provenance.
 - **AlertsPanel**: watchers, recent deliveries, `ntfy` slug validation, Simulate trigger, and explicit Test push, with labelled banners.
 - **ExportDialog**: native `<dialog>` with tabs for `run.jsonl`, `transcript.md`, README tool matrix, and a download button.

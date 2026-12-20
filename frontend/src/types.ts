@@ -209,6 +209,8 @@ export interface TraceStep {
   kind: 'tool' | 'final' | 'format_error';
   toolName?: string;
   thought?: string;
+  /** Gemini's native thought summary for this turn, when the model returned one. */
+  thoughtSummary?: string;
   args?: Record<string, unknown>;
   status: 'RUNNING' | 'OK' | 'ERROR' | 'SELF-CORRECTED' | 'FORMAT_ERROR' | 'FINAL';
   summary?: string;

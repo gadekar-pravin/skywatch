@@ -153,6 +153,10 @@ export function runReducer(state: RunState, action: RunAction): RunState {
         steps: upsertStep(state.steps, stepId, {
           iteration: typeof p.iteration === 'number' ? p.iteration : undefined,
           thought: String(p.thought ?? ''),
+          thoughtSummary:
+            typeof p.thought_summary === 'string' && p.thought_summary
+              ? p.thought_summary
+              : undefined,
         }),
       };
     }

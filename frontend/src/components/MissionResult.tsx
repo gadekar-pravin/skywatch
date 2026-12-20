@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import type { TraceStep } from '../types';
+import { FullReasoning } from './FullReasoning';
 import { PASS_HREF_PREFIX, remarkPassLinks } from './passLinks';
 import { stepHumanTitle } from './stepLook';
 
@@ -80,6 +81,16 @@ export function MissionResult({
         <p className="mb-3 text-[13px] italic leading-relaxed text-mute">
           {step.thought}
         </p>
+      )}
+
+      {step.thoughtSummary && (
+        <div className="mb-3">
+          <FullReasoning
+            key={step.thoughtSummary}
+            summary={step.thoughtSummary}
+            stepId={step.stepId}
+          />
+        </div>
       )}
 
       <div className="answer-md max-w-[80ch] text-[15px] leading-7 text-ink">

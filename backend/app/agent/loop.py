@@ -29,6 +29,14 @@ LLM_CALL_TIMEOUT_S = 30.0
 BARE_LLM_TIMEOUT_S = 30.0
 
 
+@dataclass(frozen=True)
+class LLMReply:
+    """One agent-turn reply: the JSON envelope text plus Gemini's native thought summary, if any."""
+
+    text: str | None
+    thought_summary: str | None = None
+
+
 class LLMBackend(Protocol):
     async def generate_json(
         self,
@@ -37,7 +45,7 @@ class LLMBackend(Protocol):
         system_instruction: str,
         contents: list[dict[str, str]],
         timeout_s: float = LLM_CALL_TIMEOUT_S,
-    ) -> str | None: ...
+    ) -> LLMReply: ...
 
     async def generate_text(
         self,
@@ -79,7 +87,7 @@ class GeminiBackend:
         contents: list[dict[str, str]],
         config: types.GenerateContentConfig,
         timeout_s: float,
-    ) -> str | None:
+    ) -> types.GenerateContentResponse | None:
         sdk_contents = self._to_sdk_contents(contents)
         last_exc: Exception | None = None
         for attempt in range(MAX_LLM_TRANSIENT_RETRIES):
@@ -90,7 +98,7 @@ class GeminiBackend:
                     ),
                     timeout=timeout_s,
                 )
-                return resp.text
+                return resp
             except Exception as exc:
                 last_exc = exc
                 if not _is_transient_llm_error(exc) or attempt == MAX_LLM_TRANSIENT_RETRIES - 1:
@@ -100,6 +108,17 @@ class GeminiBackend:
             raise last_exc
         return None
 
+    @staticmethod
+    def _thought_summary(resp: types.GenerateContentResponse) -> str | None:
+        """Join the thought-summary parts; resp.text already excludes them."""
+        if not resp.candidates or not resp.candidates[0].content:
+            return None
+        parts = resp.candidates[0].content.parts or []
+        text = "\n\n".join(
+            p.text.strip() for p in parts if p.thought is True and isinstance(p.text, str) and p.text.strip()
+        )
+        return text or None
+
     async def generate_json(
         self,
         *,
@@ -107,15 +126,21 @@ class GeminiBackend:
         system_instruction: str,
         contents: list[dict[str, str]],
         timeout_s: float = LLM_CALL_TIMEOUT_S,
-    ) -> str | None:
+    ) -> LLMReply:
         cfg = types.GenerateContentConfig(
             system_instruction=system_instruction,
             response_mime_type="application/json",
             temperature=0.1,
+            # The API returns thought summaries only when available. Both
+            # SELECTABLE_MODELS accept this (checked 2026-12-20).
+            thinking_config=types.ThinkingConfig(include_thoughts=True),
         )
-        return await self._call_with_retry(
+        resp = await self._call_with_retry(
             model=model, contents=contents, config=cfg, timeout_s=timeout_s
         )
+        if resp is None:
+            return LLMReply(text=None)
+        return LLMReply(text=resp.text, thought_summary=self._thought_summary(resp))
 
     async def generate_text(
         self,
@@ -129,9 +154,10 @@ class GeminiBackend:
             system_instruction=system_instruction,
             temperature=0.2,
         )
-        return await self._call_with_retry(
+        resp = await self._call_with_retry(
             model=model, contents=contents, config=cfg, timeout_s=timeout_s
         )
+        return resp.text if resp is not None else None
 
 
 class RunEventBus:
@@ -445,7 +471,7 @@ class AgentRunner:
                 }
                 t_llm = time.perf_counter()
                 try:
-                    raw_text = await backend.generate_json(
+                    reply = await backend.generate_json(
                         model=model,
                         system_instruction=system_prompt,
                         contents=contents,
@@ -471,6 +497,9 @@ class AgentRunner:
                     )
                     break
                 llm_ms = int((time.perf_counter() - t_llm) * 1000)
+                raw_text = reply.text
+                thought_summary = reply.thought_summary
+                thought_payload_extra = {"thought_summary": thought_summary} if thought_summary else {}
 
                 try:
                     parsed = parse_react_envelope(raw_text)
@@ -493,6 +522,7 @@ class AgentRunner:
                             "kind": "format_error",
                             "prompt_sent": prompt_snapshot,
                             "raw_llm_response": raw_text,
+                            "thought_summary": thought_summary,
                             "status": "FORMAT_ERROR",
                             "summary": str(exc),
                             "latency_ms": {"llm": llm_ms, "tool": 0},
@@ -525,7 +555,12 @@ class AgentRunner:
                     step_id = f"step_{step_counter}"
                     await bus.emit(
                         "thought",
-                        {"step_id": step_id, "iteration": iteration, "thought": parsed.thought},
+                        {
+                            "step_id": step_id,
+                            "iteration": iteration,
+                            "thought": parsed.thought,
+                            **thought_payload_extra,
+                        },
                         step_id=step_id,
                     )
                     valid_refs = [r for r in parsed.evidence_refs if r in completed_steps]
@@ -549,6 +584,7 @@ class AgentRunner:
                             "model": model,
                             "kind": "final",
                             "thought": parsed.thought,
+                            "thought_summary": thought_summary,
                             "answer": final_answer_text,
                             "evidence_refs": valid_refs,
                             "dropped_refs": dropped_refs,
@@ -578,6 +614,7 @@ class AgentRunner:
                             "model": model,
                             "kind": "max_iterations",
                             "thought": parsed.thought,
+                            "thought_summary": thought_summary,
                             "tool_name": parsed.tool_name,
                             "prompt_sent": prompt_snapshot,
                             "raw_llm_response": raw_text,
@@ -597,7 +634,12 @@ class AgentRunner:
 
                 await bus.emit(
                     "thought",
-                    {"step_id": step_id, "iteration": iteration, "thought": parsed.thought},
+                    {
+                        "step_id": step_id,
+                        "iteration": iteration,
+                        "thought": parsed.thought,
+                        **thought_payload_extra,
+                    },
                     step_id=step_id,
                 )
                 await bus.emit(
@@ -652,6 +694,7 @@ class AgentRunner:
                             "model": model,
                             "kind": "tool_error",
                             "thought": parsed.thought,
+                            "thought_summary": thought_summary,
                             "tool_name": tool_name,
                             "parsed_call": {"tool_name": tool_name, "tool_arguments": tool_args},
                             "tool_result": obs,
@@ -699,6 +742,7 @@ class AgentRunner:
                             "model": model,
                             "kind": "tool_error",
                             "thought": parsed.thought,
+                            "thought_summary": thought_summary,
                             "tool_name": tool_name,
                             "parsed_call": {"tool_name": tool_name, "tool_arguments": tool_args},
                             "tool_result": obs,
@@ -745,6 +789,7 @@ class AgentRunner:
                             "model": model,
                             "kind": "tool_error",
                             "thought": parsed.thought,
+                            "thought_summary": thought_summary,
                             "tool_name": tool_name,
                             "parsed_call": {"tool_name": tool_name, "tool_arguments": tool_args},
                             "tool_result": tool_out.observation,
@@ -803,6 +848,7 @@ class AgentRunner:
                             "model": model,
                             "kind": "tool_result",
                             "thought": parsed.thought,
+                            "thought_summary": thought_summary,
                             "tool_name": tool_name,
                             "parsed_call": {"tool_name": tool_name, "tool_arguments": tool_args},
                             "tool_result": tool_out.observation,

@@ -44,6 +44,11 @@ def render_run_markdown(
         parts.append(f"## `{step}` · `{tool}` [{badge}]")
         if safe.get("thought"):
             parts.append(f"- **Thought:** {safe['thought']}")
+        if safe.get("thought_summary"):
+            parts.append("- **Full reasoning (Gemini thought summary):**")
+            parts.append("")
+            parts.extend(f"> {line}" if line else ">" for line in str(safe["thought_summary"]).splitlines())
+            parts.append("")
         if safe.get("parsed_call"):
             parts.append(f"- **Tool call:** `{json.dumps(safe['parsed_call'], ensure_ascii=False)}`")
         if safe.get("tool_result") is not None:

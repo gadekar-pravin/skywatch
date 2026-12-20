@@ -7,8 +7,9 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 import respx
+from google.genai import types
 
-from app.agent.loop import AgentRunner
+from app.agent.loop import AgentRunner, GeminiBackend, LLMReply
 from app.agent.parser import EnvelopeError, parse_react_envelope
 from app.config import Settings
 from app.db import Database
@@ -26,7 +27,7 @@ T0 = datetime(2026, 12, 19, 10, 0, 0, tzinfo=UTC)
 class ScriptedLLM:
     def __init__(
         self,
-        json_replies: list[str | None],
+        json_replies: list[str | LLMReply | None],
         *,
         bare_reply: str | None = "Bare LLM guess: ISS passes around 8 PM tonight.",
         bare_delay_s: float = 0.0,
@@ -42,14 +43,15 @@ class ScriptedLLM:
 
     async def generate_json(
         self, *, model: str, system_instruction: str, contents: list[dict[str, str]], timeout_s: float = 30.0
-    ) -> str | None:
+    ) -> LLMReply:
         self.recorded_contents.append([dict(c) for c in contents])
         if self._json_delay_s > 0:
             await asyncio.sleep(self._json_delay_s)
         self.calls += 1
         if not self._replies:
-            return json.dumps({"thought": "Done", "answer": "Fallback done", "evidence_refs": []})
-        return self._replies.pop(0)
+            return LLMReply(json.dumps({"thought": "Done", "answer": "Fallback done", "evidence_refs": []}))
+        reply = self._replies.pop(0)
+        return reply if isinstance(reply, LLMReply) else LLMReply(reply)
 
     async def generate_text(
         self, *, model: str, system_instruction: str, contents: list[dict[str, str]], timeout_s: float = 30.0
@@ -198,6 +200,72 @@ async def test_loop_ambiguity_self_correction_bare_settling_and_export(tmp_path)
         assert "SELF-CORRECTED · SELF-CORRECTED" not in md_file.read_text(encoding="utf-8")
         matrix = build_readme_tool_matrix(logs_dir)
         assert "resolve_and_fetch_tle" in matrix and "| 1 |" in matrix
+    await db.close()
+
+
+def test_gemini_thought_summary_is_split_from_envelope_text():
+    envelope = '{"thought": "Need passes", "tool_name": "geocode_location", "tool_arguments": {"query": "Pune"}}'
+    resp = types.GenerateContentResponse(
+        candidates=[
+            types.Candidate(
+                content=types.Content(
+                    role="model",
+                    parts=[
+                        types.Part(text="**Locating the observer**\nPune is not geocoded yet.", thought=True),
+                        types.Part(text="**Next step**\nGeocode first.", thought=True),
+                        types.Part(text=envelope),
+                    ],
+                )
+            )
+        ]
+    )
+    assert resp.text == envelope
+    assert GeminiBackend._thought_summary(resp) == (
+        "**Locating the observer**\nPune is not geocoded yet.\n\n**Next step**\nGeocode first."
+    )
+
+    no_thoughts = types.GenerateContentResponse(
+        candidates=[types.Candidate(content=types.Content(role="model", parts=[types.Part(text=envelope)]))]
+    )
+    assert GeminiBackend._thought_summary(no_thoughts) is None
+
+
+async def test_loop_streams_and_logs_redacted_thought_summaries(tmp_path):
+    db = Database(tmp_path / "thoughts.db")
+    await db.connect()
+    logs_dir = tmp_path / "logs"
+    secret_hook = "https://discord.com/api/webhooks/123456/SuperSecretTokenXYZ"
+    settings = Settings(
+        GEMINI_API_KEY="test",
+        GEMINI_MODEL="gemini-3.8-flash",
+        DISCORD_WEBHOOK_URL=secret_hook,
+        SKYWATCH_LOGS_DIR=str(logs_dir),
+    )
+    redactor = SecretRedactor(discord_webhook_url=secret_hook)
+    llm = ScriptedLLM([
+        # Tool turn without a native summary (e.g. the model chose not to think)
+        json.dumps({"thought": "Geocode", "tool_name": "geocode_location", "tool_arguments": {}}),
+        LLMReply(
+            json.dumps({"thought": "Report the error", "answer": "Could not geocode.", "evidence_refs": []}),
+            thought_summary=f"**Wrapping up**\nThe geocode failed. Do not echo {secret_hook}.",
+        ),
+    ])
+    async with httpx.AsyncClient() as http:
+        runner = AgentRunner(
+            db=db, http=http, settings=settings, registry=ToolRegistry(), redactor=redactor, llm_backend=llm
+        )
+        res = await runner.run_to_completion(prompt="Geocode nothing", now_utc=T0)
+        assert res.status == "completed"
+        thoughts = [e["payload"] for e in await db.get_run_events(res.run_id) if e["type"] == "thought"]
+        assert len(thoughts) == 2
+        assert "thought_summary" not in thoughts[0]
+        assert thoughts[1]["thought_summary"].startswith("**Wrapping up**")
+        assert "SuperSecretTokenXYZ" not in thoughts[1]["thought_summary"]
+
+        jsonl = (logs_dir / f"{res.run_id}.jsonl").read_text(encoding="utf-8")
+        md = (logs_dir / f"{res.run_id}.md").read_text(encoding="utf-8")
+        assert "Wrapping up" in jsonl and "SuperSecretTokenXYZ" not in jsonl
+        assert "> **Wrapping up**" in md and "SuperSecretTokenXYZ" not in md
     await db.close()
 
 
