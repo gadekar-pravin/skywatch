@@ -44,24 +44,24 @@ Every tool validates inputs with strict Pydantic schemas (`extra="forbid"`, unit
 
 ## Tools Used per Example (Live Grading Logs)
 
-All four curated presets were executed live on 20 Dec 2026 against `gemini-3.8-flash` (the verified default model; `gemini-helium` is also selectable in the UI) and auto-exported to [`logs/`](logs/) with secret redaction verified. Each transcript includes Gemini's native thought summary for every step that returned one, shown in the UI as a Full reasoning panel.
+All four curated presets were executed live on 20 Dec 2026 against `gemini-3.8-flash` (the verified default model; `gemini-helium` is also selectable in the UI) and auto-exported to [`logs/`](logs/) with secret redaction verified. Each transcript includes Gemini's native thought summary for every step that returned one, shown in the UI as a Full reasoning panel, and each run records every prompt and reply sent to Gemini, shown in the LLM Prompt & Response panel.
 
 | Run ID | Model | Example Query | Tools Used | Self-Corrections |
 |---|---|---|---|---|
-| `run_20261220_040800_da1f4b` | `gemini-3.8-flash` | Find the best naked-eye ISS pass from Pune in the next 72 hours, avoiding clo... | geocode_location, resolve_and_fetch_tle, predict_satellite_passes, get_sky_weather_and_space_weather, score_viewing_windows | 0 |
-| `run_20261220_040824_6180ed` | `gemini-3.8-flash` | Which ISS pass over Pune in the next 72 hours is best for the 145.800 MHz rad... | geocode_location, resolve_and_fetch_tle, predict_satellite_passes, score_viewing_windows | 0 |
-| `run_20261220_040842_e62fcc` | `gemini-3.8-flash` | Find an ISS pass over Pune in the next 72 hours above 65 degrees elevation wi... | geocode_location, resolve_and_fetch_tle, predict_satellite_passes, get_sky_weather_and_space_weather | 0 |
-| `run_20261220_040906_4cb48f` | `gemini-3.8-flash` | Find the best ISS pass over Pune in the next 72 hours and arm an alert 15 min... | geocode_location, resolve_and_fetch_tle, predict_satellite_passes, get_sky_weather_and_space_weather, score_viewing_windows, create_sky_alert | 3 |
+| `run_20261220_053247_6d9a15` | `gemini-3.8-flash` | Find the best naked-eye ISS pass from Pune in the next 72 hours, avoiding clo... | geocode_location, resolve_and_fetch_tle, predict_satellite_passes, get_sky_weather_and_space_weather, score_viewing_windows | 0 |
+| `run_20261220_053314_777325` | `gemini-3.8-flash` | Which ISS pass over Pune in the next 72 hours is best for the 145.800 MHz rad... | geocode_location, resolve_and_fetch_tle, predict_satellite_passes, score_viewing_windows | 1 |
+| `run_20261220_053338_b00c96` | `gemini-3.8-flash` | Find an ISS pass over Pune in the next 72 hours above 65 degrees elevation wi... | geocode_location, resolve_and_fetch_tle, predict_satellite_passes, get_sky_weather_and_space_weather, score_viewing_windows | 0 |
+| `run_20261220_053402_ad9126` | `gemini-3.8-flash` | Find the best ISS pass over Pune in the next 72 hours and arm an alert 15 min... | geocode_location, resolve_and_fetch_tle, predict_satellite_passes, get_sky_weather_and_space_weather, score_viewing_windows, create_sky_alert | 3 |
 
 ### Transcript & JSONL Links
 
-- **Preset 1 — Optical ISS pass over Pune (+ Bare LLM comparison):** [Transcript (.md)](logs/run_20261220_040800_da1f4b.md) · [Raw steps (.jsonl)](logs/run_20261220_040800_da1f4b.jsonl)
-  - Propagated 9 passes, verified all 5 daytime passes and 4 eclipsed night passes (`sunlit_fraction = 0.0`), and contrasted exact geometry/cloud data against the ungrounded bare LLM reply.
-- **Preset 2 — ISS 145.800 MHz RF Doppler (+ Bare LLM comparison):** [Transcript (.md)](logs/run_20261220_040824_6180ed.md) · [Raw steps (.jsonl)](logs/run_20261220_040824_6180ed.jsonl)
-  - Skipped weather intelligently for radio mode and identified top pass `P6` (83.47° max elevation, +3.31 kHz at AOS → ~0.00 kHz at closest approach → −3.31 kHz at LOS).
-- **Preset 3 — Strict elevation + cloud constraint recovery:** [Transcript (.md)](logs/run_20261220_040842_e62fcc.md) · [Raw steps (.jsonl)](logs/run_20261220_040842_e62fcc.jsonl)
-  - Re-ran pass prediction at 65° to find the 2 qualifying-elevation passes, checked their cloud cover (100% and 73%), and reported exact per-pass cloud/eclipse/daylight reasons why neither meets the < 5% cloud limit, without silently relaxing constraints.
-- **Preset 4 — Alert arming with 3 live self-corrections:** [Transcript (.md)](logs/run_20261220_040906_4cb48f.md) · [Raw steps (.jsonl)](logs/run_20261220_040906_4cb48f.jsonl)
+- **Preset 1 — Optical ISS pass over Pune (+ Bare LLM comparison):** [Transcript (.md)](logs/run_20261220_053247_6d9a15.md) · [Raw steps (.jsonl)](logs/run_20261220_053247_6d9a15.jsonl)
+  - Propagated 10 passes, found none visible (6 in daylight, 4 with the ISS fully eclipsed, `sunlit_fraction = 0.0`, under 73–100% cloud), reported that instead of guessing, and contrasted the exact geometry/cloud data against the ungrounded bare LLM reply.
+- **Preset 2 — ISS 145.800 MHz RF Doppler (+ Bare LLM comparison):** [Transcript (.md)](logs/run_20261220_053314_777325.md) · [Raw steps (.jsonl)](logs/run_20261220_053314_777325.jsonl)
+  - Self-corrected the ambiguous `"ISS"` lookup (`AMBIGUOUS_TARGET` → `norad_id=25544`), skipped weather intelligently for radio mode and identified top pass `P6` (83.47° max elevation, +3.31 kHz at AOS → ~0.00 kHz at closest approach → −3.31 kHz at LOS).
+- **Preset 3 — Strict elevation + cloud constraint recovery:** [Transcript (.md)](logs/run_20261220_053338_b00c96.md) · [Raw steps (.jsonl)](logs/run_20261220_053338_b00c96.jsonl)
+  - Predicted passes at 65° to find the 2 qualifying-elevation passes, checked their cloud cover (100% and 73%), scored them with the < 5% cloud limit (`NO_QUALIFYING_PASSES`), and reported exact per-pass cloud/eclipse/daylight reasons why neither qualifies, without silently relaxing constraints.
+- **Preset 4 — Alert arming with 3 live self-corrections:** [Transcript (.md)](logs/run_20261220_053402_ad9126.md) · [Raw steps (.jsonl)](logs/run_20261220_053402_ad9126.jsonl)
   - Self-corrected 3 times in one run: `"ISS"` ambiguity (`AMBIGUOUS_TARGET` → `norad_id=25544`), zero optical survivors (`NO_QUALIFYING_PASSES` → radio mode fallback), and unconfigured `ntfy` (`VALIDATION_ERROR` → `in_app` channel fallback) to arm a T−15 min countdown watcher.
 
 ## Architecture
