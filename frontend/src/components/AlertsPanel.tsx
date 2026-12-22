@@ -137,7 +137,7 @@ export function AlertsPanel({
       onClose={onClose}
       aria-labelledby="h-alerts"
       {...({ closedby: 'any' } as Record<string, string>)}
-      className="paper hud-dialog my-0 ml-auto mr-0 h-dvh max-h-dvh w-[min(380px,94vw)] max-w-none border-l border-beam/60 bg-panel p-0 text-body"
+      className="paper hud-dialog frost-float my-0 ml-auto mr-0 h-dvh max-h-dvh w-[min(380px,94vw)] max-w-none border-l border-beam/60 p-0 text-body"
     >
       <section className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">

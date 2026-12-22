@@ -186,7 +186,7 @@ export function InfoTip({ label, children }: InfoTipProps) {
         id={id}
         popover={SUPPORTS_POPOVER ? 'auto' : undefined}
         hidden={!SUPPORTS_POPOVER && !open}
-        className="info-tip-panel"
+        className="info-tip-panel frost-float"
       >
         {children}
       </div>

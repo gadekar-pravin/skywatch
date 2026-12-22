@@ -2,7 +2,9 @@
 @import "tailwindcss";
 
 /* SkyWatch Solarized-dark tokens, contrast-tuned: body text >= 4.5:1 and
-   control borders >= 3:1 on void, panel and deck. `static` keeps every
+   control borders >= 3:1 on void, panel and deck. Panels are frosted glass
+   (see "Frosted glass" below), a little lighter than these solid tones, so
+   `beam` and `sig-err` are lifted to match. `static` keeps every
    variable in the build so the component classes below can use them with
    var(). `.paper` below re-points these tokens for the warm side cards. */
 @theme static {
@@ -19,6 +21,8 @@
   --color-void: #002b36;
   --color-deck: #073642;
   --color-panel: #03313d;
+  /* Inset boxes (code, JSON, inputs): see-through, so the glass shows */
+  --color-well: rgb(0 34 44 / 0.55);
   --color-line: #0e4552;
   --color-edge: #1f5866;
   /* Borders of buttons, selects and inputs: at least 3:1 on every surface */
@@ -34,9 +38,9 @@
   /* accent + status signals */
   --color-brand: #c99a1a;
   --color-brand-hi: #e0b43a;
-  --color-beam: #4aa3e0;
+  --color-beam: #5db0e9;
   --color-sig-ok: #99b02a;
-  --color-sig-err: #f0625a;
+  --color-sig-err: #f67b73;
   --color-sig-err-hi: #f6b2a8;
   --color-sig-fix: #33b5ab;
   --color-sig-warn: #e8803e;
@@ -50,6 +54,51 @@
 
 :root {
   color-scheme: dark;
+
+  /* Frosted glass. Each surface stacks grain + sheen + one tint over a
+     blurred page. `.paper` re-points the tints for the warm side cards. */
+  --frost-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 .15 0 0 -.055'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --frost-sheen: linear-gradient(
+    155deg,
+    rgb(255 255 255 / 0.045),
+    rgb(255 255 255 / 0.008) 40%,
+    rgb(255 255 255 / 0.022)
+  );
+  --frost-filter: blur(7px) saturate(170%) brightness(1.5);
+  --frost-edge: rgb(150 214 226 / 0.3);
+  --frost-tint: rgb(0 58 75 / 0.64);
+  --mission-tint: rgb(10 74 98 / 0.62);
+  --intro-tint: rgb(12 44 62 / 0.55);
+  --header-tint: rgb(9 26 33 / 0.8);
+  /* Pop-ups and dialogs sit on top of text, so their glass is denser */
+  --float-tint: rgb(2 46 58 / 0.84);
+  --control-tint: rgb(10 78 96 / 0.5);
+}
+
+/* Solid tints when glass is unwanted or unsupported */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --frost-tint: #03313d;
+    --mission-tint: #0b3f4e;
+    --intro-tint: #0f1a22;
+    --header-tint: #0b1014;
+    --float-tint: #073642;
+    --control-tint: #073642;
+  }
+  .paper {
+    --frost-tint: #221f1b;
+    --float-tint: #2a2621;
+    --control-tint: #2a2621;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --header-tint: #0b1014;
+    --float-tint: #073642;
+  }
+  .paper {
+    --float-tint: #2a2621;
+  }
 }
 
 /* The header is sticky from md up. Keep anchor jumps and scrollIntoView
@@ -86,11 +135,55 @@ body {
 }
 
 @layer components {
+  /* Frosted glass surface. Don't put a pop-up inside one: a box with
+     backdrop-filter stops its children from blurring the page behind it.
+     Use `.frost-behind` there instead. */
+  .frost,
+  .hud {
+    background: var(--frost-grain), var(--frost-sheen), var(--frost-tint);
+    backdrop-filter: var(--frost-filter);
+    box-shadow:
+      inset 0 1px 0 var(--frost-edge),
+      inset 0 0 28px rgb(255 255 255 / 0.025),
+      0 14px 34px -14px rgb(0 0 0 / 0.65);
+  }
+
+  /* The same glass on a pseudo-element, for boxes that hold pop-ups. The
+     element must be positioned and be its own stacking context. */
+  .frost-behind::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--frost-grain), var(--frost-sheen), var(--frost-tint);
+    backdrop-filter: var(--frost-filter);
+  }
+  .app-header::before {
+    background: var(--frost-grain), var(--frost-sheen), var(--header-tint);
+    backdrop-filter: blur(14px) saturate(150%);
+  }
+  .mission-bar::before {
+    background: var(--frost-grain), var(--frost-sheen), var(--mission-tint);
+    box-shadow:
+      inset 0 1px 0 var(--frost-edge),
+      0 14px 34px -14px rgb(0 0 0 / 0.65);
+  }
+  .intro-strip {
+    background: var(--frost-grain), var(--frost-sheen), var(--intro-tint);
+    backdrop-filter: var(--frost-filter);
+  }
+
+  /* Denser glass for anything that floats over text */
+  .frost-float {
+    background: var(--frost-grain), var(--frost-sheen), var(--float-tint);
+    backdrop-filter: blur(14px) saturate(170%);
+  }
+
   /* Panel frame */
   .hud {
     position: relative;
     border: 1px solid var(--color-line);
-    background-color: var(--color-panel);
   }
 
   /* Warm "paper" side cards: re-point the surface and text tokens for this
@@ -99,6 +192,11 @@ body {
     --color-void: #1a1815;
     --color-deck: #2a2621;
     --color-panel: #221f1b;
+    --color-well: rgb(18 15 11 / 0.52);
+    --frost-tint: rgb(44 37 28 / 0.62);
+    --frost-edge: rgb(255 232 196 / 0.26);
+    --float-tint: rgb(38 32 25 / 0.86);
+    --control-tint: rgb(92 78 58 / 0.42);
     --color-line: #3a342c;
     --color-edge: #4a4238;
     --color-control: #7d7364;
@@ -136,12 +234,20 @@ body {
     color: var(--color-dim);
   }
 
+  /* Glass tint without its own blur: controls mostly sit on glass already */
+  .btn,
+  .select,
+  .info-tip-btn {
+    background-color: var(--control-tint);
+    background-image:
+      var(--frost-grain), linear-gradient(180deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.012));
+    box-shadow: inset 0 1px 0 rgb(200 236 244 / 0.16);
+  }
   .btn,
   .select {
     min-height: 36px;
     padding: 0 12px;
     border: 1px solid var(--color-control);
-    background-color: var(--color-deck);
     color: var(--color-body);
     font-family: var(--font-mono);
     font-size: 12px;
@@ -151,6 +257,16 @@ body {
       border-color 0.15s ease,
       color 0.15s ease,
       background-color 0.15s ease;
+  }
+  /* The open menu can't be glass: browsers draw it on a solid colour */
+  .select option {
+    background-color: var(--color-deck);
+    color: var(--color-ink);
+  }
+  /* Bare icon buttons (close a tip) */
+  .btn.border-transparent {
+    background: none;
+    box-shadow: none;
   }
   .btn {
     display: inline-flex;
@@ -175,9 +291,11 @@ body {
     outline-offset: 2px;
   }
 
+  /* Solid on purpose, so the main action stands out from the glass */
   .btn-primary {
     border-color: var(--color-brand);
-    background-color: var(--color-brand);
+    background: var(--color-brand);
+    box-shadow: none;
     color: #002b36;
     font-weight: 700;
   }
@@ -194,13 +312,13 @@ body {
   }
   .btn-accent:hover:not(:disabled) {
     border-color: var(--color-brand);
-    background-color: var(--color-brand);
+    background: var(--color-brand);
     color: #002b36;
   }
 
   .field {
     border: 1px solid var(--color-control);
-    background-color: var(--color-void);
+    background-color: var(--color-well);
     color: var(--color-ink);
   }
   .field::placeholder {
@@ -265,7 +383,6 @@ body {
     flex: none;
     border-radius: 9999px;
     border: 1px solid var(--color-control);
-    background-color: var(--color-deck);
     color: var(--color-mute);
     font-family: var(--font-mono);
     font-size: 11px;
@@ -296,7 +413,6 @@ body {
     max-width: min(280px, calc(100vw - 16px));
     padding: 10px 12px;
     border: 1px solid var(--color-beam);
-    background-color: var(--color-deck);
     color: var(--color-body);
     font-family: var(--font-sans);
     font-size: 12px;
@@ -362,7 +478,7 @@ body {
   .answer-md pre {
     overflow-x: auto;
     border: 1px solid var(--color-line);
-    background: var(--color-void);
+    background: var(--color-well);
     padding: 0.6rem;
   }
   .answer-md a {
@@ -386,7 +502,7 @@ body {
   .reasoning-md li::marker {
     color: var(--color-reason);
   }
-  /* Beam blue drops to ~4.3:1 on the magenta tint; lift it to stay >= 4.5:1. */
+  /* Beam blue loses contrast on the magenta tint; lift it to stay >= 4.5:1. */
   .reasoning-md :is(a, code) {
     color: #7cbde9;
   }
@@ -437,7 +553,7 @@ details.trace-details[open] > summary::before {
 }
 .step-graph .react-flow__controls-button {
   border: 1px solid var(--color-control);
-  background-color: var(--color-deck);
+  background: var(--frost-grain), var(--control-tint);
   color: var(--color-body);
   cursor: pointer;
 }
@@ -455,8 +571,10 @@ details.trace-details[open] > summary::before {
 }
 
 /* Motion. Every element has its finished look without these. */
+/* `backwards`, not `both`: an opacity animation that stays filled would stop
+   the glass panels inside from blurring the page behind them. */
 .step-in {
-  animation: stepIn 0.45s ease-out both;
+  animation: stepIn 0.45s ease-out backwards;
 }
 
 .blink {
@@ -569,7 +687,9 @@ dialog[open].hud-dialog {
   left: 28px;
   width: 10px;
   height: 10px;
-  background-color: var(--color-deck);
+  /* Only the half outside the callout, or it would show through the glass */
+  background-color: #123d49;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
   border-top: 1px solid var(--color-brand-hi);
   border-left: 1px solid var(--color-brand-hi);
   transform: rotate(45deg);

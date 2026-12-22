@@ -55,9 +55,9 @@ export type FlowEdge = Edge<FlowEdgeData, 'flow'>;
 // the colour string, so plain hex values are used here instead of var().
 const MARKER_COLOR: Record<FlowEdgeKind, string> = {
   seq: '#6d838a',
-  artifact: '#4aa3e0',
+  artifact: '#5db0e9',
   evidence: '#9a9ee6',
-  retry: '#f0625a',
+  retry: '#f67b73',
 };
 
 /** Arcs over longer spans bow out further, so overlapping arcs and their
@@ -514,7 +514,7 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
           </li>
           <li className="inline-flex items-center gap-1.5">
             <svg width="18" height="8" aria-hidden="true">
-              <line x1="0" y1="4" x2="18" y2="4" stroke="#4aa3e0" strokeWidth="1.5" />
+              <line x1="0" y1="4" x2="18" y2="4" stroke="#5db0e9" strokeWidth="1.5" />
             </svg>
             Data passed (right)
           </li>
@@ -525,7 +525,7 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
                 y1="4"
                 x2="18"
                 y2="4"
-                stroke="#f0625a"
+                stroke="#f67b73"
                 strokeWidth="1.5"
                 strokeDasharray="4 2"
               />

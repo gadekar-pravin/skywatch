@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { usePrefersReducedMotion } from './explainer/motion';
 
 /* Dim drifting starfield on the page backdrop. The canvas is fixed behind all
-   content, so it only shows in the gaps between the opaque panels. Stars stay
+   content: sharp in the gaps, blurred through the frosted panels. Stars stay
    small so text that sits straight on the page stays readable. */
 
 const MAX_STARS = 140;
@@ -42,7 +42,7 @@ function makeStars(width: number, height: number): Star[] {
 }
 
 /* Now and then a small rocket or spaceship crosses the sky. Like the stars,
-   it only shows where it passes through the gaps between panels. */
+   it is sharp in the gaps and a soft glow behind the frosted panels. */
 
 const LAUNCH_GAP_S: [number, number] = [5, 12]; // seconds between launches
 const FIRST_LAUNCH_S: [number, number] = [2, 4];

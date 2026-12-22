@@ -196,7 +196,7 @@ export function GlobePanel({
       for (const seg of splitAtAntimeridian(selectedPass.ground_track, 0.03)) {
         paths.push({
           coords: seg,
-          color: '#4aa3e0',
+          color: '#5db0e9',
           stroke: 3.0,
           dashLength: 1,
           dashGap: 0,
@@ -304,7 +304,7 @@ export function GlobePanel({
         <div
           ref={containerRef}
           role="img"
-          className="scan relative min-h-[200px] w-full overflow-hidden border border-line bg-void"
+          className="scan relative min-h-[200px] w-full overflow-hidden border border-line bg-well"
           aria-label="Interactive 3D orbital globe showing observer location, live satellite position, and selected pass trajectory"
         />
       )}

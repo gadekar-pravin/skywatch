@@ -57,7 +57,7 @@ export function BareLlmDiff({
 
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
         {/* Bare LLM raw answer */}
-        <div className="border border-dashed border-sig-warn/50 bg-void p-3">
+        <div className="border border-dashed border-sig-warn/50 bg-well p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="chip border-sig-warn text-sig-warn">
               AI Without Tools

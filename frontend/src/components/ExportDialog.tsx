@@ -81,7 +81,7 @@ export function ExportDialog({ open, runId, onClose }: ExportDialogProps) {
       onClose={onClose}
       aria-labelledby="export-dialog-title"
       {...({ closedby: 'any' } as Record<string, string>)}
-      className="hud-dialog m-auto w-[min(880px,94vw)] border border-beam/60 bg-panel p-0 text-body"
+      className="hud-dialog frost-float m-auto w-[min(880px,94vw)] border border-beam/60 p-0 text-body"
     >
       <form method="dialog" className="space-y-3.5 p-5">
         <div className="flex items-center justify-between gap-2">
@@ -157,7 +157,7 @@ export function ExportDialog({ open, runId, onClose }: ExportDialogProps) {
             role="region"
             aria-label="Exported grading bundle preview"
             tabIndex={0}
-            className="max-h-[420px] overflow-auto border border-line bg-void p-3 font-mono text-xs leading-relaxed text-body"
+            className="max-h-[420px] overflow-auto border border-line bg-well p-3 font-mono text-xs leading-relaxed text-body"
           >
             <code>{loading ? 'Loading export…' : content || '(Empty)'}</code>
           </pre>
