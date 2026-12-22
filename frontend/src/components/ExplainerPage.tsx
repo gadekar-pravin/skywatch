@@ -588,7 +588,7 @@ export function ExplainerPage({
                               {p.label}
                             </h3>
                             {meta && (
-                              <span className="chip border-edge text-beam">
+                              <span className="chip whitespace-normal border-edge text-beam">
                                 {meta.badge}
                               </span>
                             )}

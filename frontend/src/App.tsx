@@ -776,7 +776,7 @@ export default function App() {
           )}
 
           {savedRuns.length > 0 && (
-            <div className="relative flex items-center gap-2">
+            <div className="relative flex min-w-0 max-w-full items-center gap-2">
               <label className="sr-only" htmlFor="replay-select">
                 Replay saved run
               </label>
@@ -796,7 +796,7 @@ export default function App() {
                 onFocus={() => setReplayPickerUsed(true)}
                 onPointerDown={() => setReplayPickerUsed(true)}
                 disabled={isRunning}
-                className={`select max-w-[260px] ${
+                className={`select min-w-0 max-w-[260px] ${
                   replayPickerUsed || replayCued
                     ? ''
                     : showRunCallout
@@ -817,7 +817,7 @@ export default function App() {
                 onChange={(e) =>
                   setReplaySpeed(e.target.value as '1x' | '2x' | 'instant')
                 }
-                className="select"
+                className="select shrink-0"
               >
                 <option value="1x">1x</option>
                 <option value="2x">2x</option>
@@ -1028,7 +1028,8 @@ export default function App() {
         ) : (
           <div className="mission-bar frost-behind relative isolate z-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] border-beam px-4 py-3">
             <span className="lbl text-beam">Mission</span>
-            <p className="line-clamp-2 min-w-0 flex-1 text-[18px] font-semibold leading-snug text-white">
+            {/* Phones: the question gets its own row above the buttons */}
+            <p className="line-clamp-6 min-w-0 flex-1 basis-full text-[18px] font-semibold leading-snug text-white md:line-clamp-2 md:basis-0">
               {runPrompt ?? 'Loading the latest saved run…'}
             </p>
             {!IS_STATIC_REPLAY && (

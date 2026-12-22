@@ -188,6 +188,10 @@
       .readout { white-space: normal; }
       .pos, .age { white-space: nowrap; }
     }
+    /* Too narrow for the position and its age on one line */
+    @media (max-width: 359px) {
+      .pos, .age { white-space: normal; }
+    }
   `;
 
   const BRAND_HTML = `

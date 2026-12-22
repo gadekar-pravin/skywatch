@@ -108,8 +108,10 @@ export function PassCards({
 
       {/* Own scroll area (~6 rows) so the list never pushes the visuals down.
           It bleeds to the card edges (-mx-3.5, no side borders) so the
-          536px column template still fits the 540px aside without scrolling. */}
-      <div ref={listRef} className="-mx-3.5 max-h-[13rem] overflow-auto border-y border-line">
+          536px column template still fits the 540px aside without scrolling.
+          `relative` keeps the rows' sr-only text inside the scroll area; it
+          would otherwise widen the whole page on phones. */}
+      <div ref={listRef} className="relative -mx-3.5 max-h-[13rem] overflow-auto border-y border-line">
         <div
           aria-hidden="true"
           className={`lbl sticky top-0 z-10 grid ${cols} ${minW} gap-x-1.5 border-b border-line bg-panel px-1.5 py-1 text-[10px]`}
