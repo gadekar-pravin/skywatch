@@ -24,7 +24,7 @@ import { stepHumanTitle, stepLook, stepStatusLabel, stepTitle } from './stepLook
 const NODE_W = 172;
 const NODE_H = 46;
 /** Steps run top to bottom, one node per row. */
-const PITCH = NODE_H + 30;
+const PITCH = NODE_H + 20;
 /** Arcs leave and enter this far from a node's vertical centre, so incoming
  *  and outgoing arcs on one node don't share a point. */
 const ARC_OFFSET = NODE_H * 0.2;
@@ -39,6 +39,8 @@ export type FlowEdgeData = {
   /** How far the arc bows out sideways, in flow units (0 for straight
    *  sequence edges). */
   lift: number;
+  /** Label size in flow units, see graphTextSize. */
+  textSize?: number;
 };
 
 export type StepNodeData = { step: TraceStep; index: number; active: boolean };
@@ -64,15 +66,16 @@ const MARKER_COLOR: Record<FlowEdgeKind, string> = {
  *  labels separate. Capped so very long runs don't get a wide, tiny graph. */
 function arcLift(kind: FlowEdgeKind, span: number): number {
   const s = Math.min(Math.max(span, 1), 6);
-  if (kind === 'artifact') return 38 + 20 * (s - 1);
-  if (kind === 'evidence') return 34 + 14 * (s - 1);
-  if (kind === 'retry') return 32 + 12 * (s - 1);
+  if (kind === 'artifact') return 42 + 18 * (s - 1);
+  if (kind === 'evidence') return 40 + 11 * (s - 1);
+  if (kind === 'retry') return 36 + 8 * (s - 1);
   return 0;
 }
 
-/** Half the width of an edge label at 10px mono, plus its background padding. */
+/** Half the width of an edge label at its largest (14px mono, see graphTextSize),
+ *  plus its background padding. */
 function labelHalfWidth(label: string): number {
-  return label.length * 3.1 + 6;
+  return label.length * 4.2 + 5;
 }
 
 /** Every string anywhere in a tool-argument value (nested objects/arrays too). */
@@ -286,13 +289,13 @@ function StepNodeView({ data }: NodeProps<StepNode>) {
           aria-current={active ? 'step' : undefined}
           title={`${step.stepId} · ${human}${raw && raw !== human ? ` (${raw})` : ''} · ${statusLabel}`}
           style={{ width: NODE_W, height: NODE_H }}
-          className={`nopan pointer-events-auto block border border-t-[3px] px-2 py-1 hover:brightness-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beam ${look.strip}`}
+          className={`nopan pointer-events-auto block border border-t-[3px] px-2 py-1 hover:brightness-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beam text-[length:var(--graph-text)] leading-[1.2] ${look.strip}`}
         >
-          <span className="flex items-baseline justify-between gap-2 font-mono text-[11px] font-bold">
+          <span className="flex items-baseline justify-between gap-2 font-mono font-bold">
             <span>{String(index + 1).padStart(2, '0')}</span>
-            <span className="truncate text-[9px] tracking-[0.1em]">{statusLabel}</span>
+            <span className="truncate">{statusLabel}</span>
           </span>
-          <span className="block truncate font-mono text-[11px] text-body">
+          <span className="block truncate font-mono text-body">
             {human}
           </span>
         </a>
@@ -307,12 +310,12 @@ function PendingNodeView({ data }: NodeProps<PendingNode>) {
       <Handles />
       <div
         style={{ width: NODE_W, height: NODE_H }}
-        className="blink border border-t-[3px] border-dashed border-dim px-2 py-1"
+        className="blink border border-t-[3px] border-dashed border-dim px-2 py-1 font-mono text-[length:var(--graph-text)] leading-[1.2] text-dim"
       >
-        <div className="font-mono text-[11px] font-bold text-dim">
+        <div className="font-bold">
           {String(data.index + 1).padStart(2, '0')}
         </div>
-        <div className="truncate font-mono text-[11px] text-dim">reasoning</div>
+        <div className="truncate">reasoning</div>
       </div>
     </>
   );
@@ -362,6 +365,8 @@ function FlowEdgeView({
   const stroke = animated ? 'var(--color-beam)' : look.stroke;
   return (
     <BaseEdge
+      // React Flow measures a label only once, so remount when its size changes
+      key={data?.textSize}
       path={path}
       markerEnd={markerEnd}
       interactionWidth={0}
@@ -371,7 +376,7 @@ function FlowEdgeView({
       labelStyle={{
         fill: look.stroke,
         fontFamily: 'var(--font-mono)',
-        fontSize: 10,
+        fontSize: data?.textSize,
         fontWeight: 500,
       }}
       labelShowBg
@@ -396,7 +401,7 @@ const nodeTypes: NodeTypes = {
 
 const edgeTypes: EdgeTypes = { flow: FlowEdgeView };
 
-const FIT = { padding: 0.06, maxZoom: 1, minZoom: 0.2 };
+const FIT = { padding: 0.03, maxZoom: 1, minZoom: 0.2 };
 // Hide the "React Flow" corner link over the graph
 const PRO_OPTIONS = { hideAttribution: true };
 
@@ -448,6 +453,16 @@ function useStepInView(stepIds: string[]): string | null {
   return inView && stepIds.includes(inView) ? inView : null;
 }
 
+/** Node and label text in flow units. fitView shrinks the whole graph to fit the
+ *  pane, so undo that to keep the text at 11px on screen. Capped at the largest
+ *  size a node has room for. */
+function graphTextSize(size: { w: number; h: number }, pane: { w: number; h: number }): number {
+  if (!pane.w || !pane.h) return 11;
+  const pad = 1 + FIT.padding;
+  const zoom = Math.min(FIT.maxZoom, pane.w / (size.w * pad), pane.h / (size.h * pad));
+  return Math.min(14, Math.round((11 / zoom) * 2) / 2);
+}
+
 /** The pane's height: the graph's own height at the zoom its width allows
  *  (never above 1), so short runs don't leave an empty pane. The column caps it
  *  to the viewport, and fitView zooms out further if it has to. */
@@ -492,6 +507,12 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
     return () => ro.disconnect();
   }, []);
 
+  const textSize = graphTextSize(graph.size, pane);
+  const edges = useMemo(
+    () => graph.edges.map((e) => (e.data ? { ...e, data: { ...e.data, textSize } } : e)),
+    [graph.edges, textSize]
+  );
+
   const signature =
     graph.nodes.map((n) => `${n.id}@${n.position.x},${n.position.y}`).join('|') +
     `#${pane.w}x${pane.h}`;
@@ -500,12 +521,12 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
     <nav aria-label="Agent flow graph" className="hud flex min-h-0 flex-col border-beam/40">
       <div className="space-y-1.5 border-b border-line px-3.5 py-2 text-xs">
         <div>
-          <span className="hud-title text-[12px]">Agent Flow</span>
+          <span className="hud-title">Agent flow</span>
           <p className="mt-0.5 text-mute">
             Click a step to jump to its details. The step you are reading is outlined.
           </p>
         </div>
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-mute">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-2xs text-mute">
           <li className="inline-flex items-center gap-1.5">
             <svg width="18" height="8" aria-hidden="true">
               <line x1="0" y1="4" x2="18" y2="4" stroke="#6d838a" strokeWidth="1.5" />
@@ -550,12 +571,12 @@ export default function StepGraph({ steps, status }: StepGraphProps) {
       </div>
       <div
         ref={paneRef}
-        style={{ height: paneHeight(graph.size, pane.w) }}
-        className="step-graph min-h-0 shrink px-3"
+        style={{ height: paneHeight(graph.size, pane.w), ['--graph-text' as string]: `${textSize}px` }}
+        className="step-graph min-h-0 shrink px-1.5"
       >
         <ReactFlow<GraphNode, FlowEdge>
           nodes={nodes}
-          edges={graph.edges}
+          edges={edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           fitView

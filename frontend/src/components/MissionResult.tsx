@@ -64,12 +64,12 @@ export function MissionResult({
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h3
           id="h-result"
-          className="font-display text-sm font-semibold uppercase tracking-[0.14em] text-sig-final"
+          className="text-base font-semibold text-sig-final"
         >
           <span className="mr-2 font-mono text-xs text-dim">
             {String(stepNumber).padStart(2, '0')}
           </span>
-          Final Answer
+          Final answer
         </h3>
         <span className="font-mono text-xs text-mute">
           {step.stepId}
@@ -78,7 +78,7 @@ export function MissionResult({
       </div>
 
       {step.thought && (
-        <p className="mb-3 text-[13px] italic leading-relaxed text-mute">
+        <p className="mb-3 text-sm italic leading-relaxed text-mute">
           {step.thought}
         </p>
       )}
@@ -93,7 +93,7 @@ export function MissionResult({
         </div>
       )}
 
-      <div className="answer-md max-w-[80ch] text-[15px] leading-7 text-ink">
+      <div className="answer-md max-w-[68ch] text-base leading-7 text-ink">
         {/* LLM text: raw HTML is not rendered, and images are dropped so the
             answer cannot load remote URLs. */}
         <Markdown

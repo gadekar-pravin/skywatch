@@ -72,11 +72,11 @@ export function TracePanel({
           <div>
             <h2
               id="h-trace"
-              className="font-display text-xl font-bold uppercase tracking-[0.12em] text-white"
+              className="text-xl font-semibold text-white"
             >
-              Agent Reasoning Chain
+              Agent reasoning chain
             </h2>
-            <p className="mt-0.5 text-xs text-mute">
+            <p className="mt-0.5 text-sm text-mute">
               Each step: the agent&apos;s thought, the tool it called with its
               arguments, and the result it got back.
             </p>
@@ -92,7 +92,7 @@ export function TracePanel({
 
         {status === 'idle' ? (
           idleContent ?? (
-            <p className="text-xs text-mute" role="status">
+            <p className="text-sm text-mute" role="status">
               {IS_STATIC_REPLAY
                 ? 'Loading recorded mission…'
                 : 'Waiting for a mission to start.'}
@@ -102,14 +102,14 @@ export function TracePanel({
           <div className="flex flex-wrap gap-x-7 gap-y-2.5">
             <div>
               <div className="lbl">Iteration</div>
-              <div className="font-mono text-[22px] font-medium leading-tight text-white">
+              <div className="font-mono text-xl font-medium leading-tight text-white">
                 {iteration}
                 <span className="text-sm text-dim"> / {maxIterations}</span>
               </div>
             </div>
             <div>
               <div className="lbl">Step{steps.length === 1 ? '' : 's'}</div>
-              <div className="font-mono text-[22px] font-medium leading-tight text-white">
+              <div className="font-mono text-xl font-medium leading-tight text-white">
                 {steps.length}
               </div>
             </div>
@@ -125,7 +125,7 @@ export function TracePanel({
                 </InfoTip>
               </div>
               <div
-                className={`font-mono text-[22px] font-medium leading-tight ${
+                className={`font-mono text-xl font-medium leading-tight ${
                   selfCorrections > 0 ? 'text-sig-fix' : 'text-white'
                 }`}
               >
@@ -135,7 +135,7 @@ export function TracePanel({
             {totalMs !== null && (
               <div>
                 <div className="lbl">Elapsed</div>
-                <div className="font-mono text-[22px] font-medium leading-tight text-white">
+                <div className="font-mono text-xl font-medium leading-tight text-white">
                   {(totalMs / 1000).toFixed(1)}
                   <span className="text-sm text-dim"> s</span>
                 </div>
@@ -145,7 +145,7 @@ export function TracePanel({
               <div className="lbl">Status</div>
               <div
                 role="status"
-                className={`font-mono text-sm font-bold uppercase leading-[27px] tracking-[0.1em] ${statusTone}`}
+                className={`font-mono text-sm font-bold uppercase leading-[27px] tracking-caps ${statusTone}`}
               >
                 {status === 'running' && (
                   <span className="blink" aria-hidden="true">
@@ -177,10 +177,10 @@ export function TracePanel({
                   title={`${s.stepId} · ${human}${raw && raw !== human ? ` (${raw})` : ''} · ${stepStatusLabel(s)}`}
                   className={`min-w-0 flex-1 border-t-[3px] px-2 py-1.5 hover:brightness-150 ${look.strip}`}
                 >
-                  <div className="font-mono text-[11px] font-bold">
+                  <div className="font-mono text-2xs font-bold">
                     {String(i + 1).padStart(2, '0')}
                   </div>
-                  <div className="truncate font-mono text-[11px] text-body">
+                  <div className="truncate font-mono text-2xs text-body">
                     {human}
                   </div>
                 </a>
@@ -191,10 +191,10 @@ export function TracePanel({
                 aria-hidden="true"
                 className="blink min-w-0 flex-1 border-t-[3px] border-dashed border-dim px-2 py-1.5"
               >
-                <div className="font-mono text-[11px] font-bold text-dim">
+                <div className="font-mono text-2xs font-bold text-dim">
                   {String(steps.length + 1).padStart(2, '0')}
                 </div>
-                <div className="truncate font-mono text-[11px] text-dim">
+                <div className="truncate font-mono text-2xs text-dim">
                   reasoning
                 </div>
               </div>
@@ -261,7 +261,7 @@ export function TracePanel({
                     <span className="font-mono text-xs font-bold text-dim">
                       {String(i + 1).padStart(2, '0')}
                     </span>
-                    <span className="break-words font-sans text-[15px] font-semibold text-white">
+                    <span className="break-words font-sans text-base font-semibold text-white">
                       {stepHumanTitle(s)}
                     </span>
                     <span className={`chip ${look.chip}`}>
@@ -278,7 +278,7 @@ export function TracePanel({
                     {s.thought && (
                       <>
                         <dt className="lbl">Thought</dt>
-                        <dd className="text-[13.5px] italic leading-relaxed text-body">
+                        <dd className="text-sm italic leading-relaxed text-body">
                           {s.thought}
                         </dd>
                       </>
@@ -286,7 +286,7 @@ export function TracePanel({
                     {s.kind === 'tool' && s.toolName && (
                       <>
                         <dt className="lbl">Action</dt>
-                        <dd className="break-words border-l-2 border-edge bg-void/60 px-2.5 py-1.5 font-mono text-[12.5px] leading-relaxed">
+                        <dd className="break-words border-l-2 border-edge bg-void/60 px-2.5 py-1.5 font-mono text-xs leading-relaxed">
                           <span className="font-bold text-white">{s.toolName}</span>
                           <span className="text-dim">(</span>
                           {argEntries.map(([k, v], j) => (
@@ -307,7 +307,7 @@ export function TracePanel({
                       <>
                         <dt className="lbl">Observation</dt>
                         <dd
-                          className={`break-words font-mono text-[12.5px] font-medium leading-relaxed ${look.obs}`}
+                          className={`break-words font-mono text-xs font-medium leading-relaxed ${look.obs}`}
                         >
                           {s.summary}
                           {madeIds.length > 0 && (
@@ -321,7 +321,7 @@ export function TracePanel({
                     {s.status === 'RUNNING' && !s.summary && (
                       <>
                         <dt className="lbl">Observation</dt>
-                        <dd className="blink font-mono text-[12.5px] text-beam">
+                        <dd className="blink font-mono text-xs text-beam">
                           waiting for tool result…
                         </dd>
                       </>
@@ -373,7 +373,7 @@ export function TracePanel({
               aria-hidden="true"
               className="blink h-[34px] w-[34px] flex-none rounded-full border-2 border-dashed border-beam bg-page"
             />
-            <div className="frost min-w-0 flex-1 border border-dashed border-beam/40 px-3.5 py-2 font-mono text-[13px] font-medium text-beam">
+            <div className="frost min-w-0 flex-1 border border-dashed border-beam/40 px-3.5 py-2 font-mono text-xs font-medium text-beam">
               {model || 'Agent'} is reasoning (iteration {Math.max(1, iteration)})…
               <span className="blink" aria-hidden="true">
                 ▍
@@ -386,14 +386,14 @@ export function TracePanel({
       {errorMessage && (
         <div
           role="alert"
-          className="border border-sig-err bg-sig-err/10 p-3 text-[13px] text-sig-err-hi"
+          className="border border-sig-err bg-sig-err/10 p-3 text-sm text-sig-err-hi"
         >
           <span className="font-semibold text-sig-err">Run failed:</span>{' '}
           {errorMessage}
         </div>
       )}
       {status === 'completed' && !hasAnswer && !errorMessage && (
-        <p className="text-[13px] text-mute">The run ended without a final answer.</p>
+        <p className="text-sm text-mute">The run ended without a final answer.</p>
       )}
     </section>
   );

@@ -86,7 +86,7 @@ export function AgentLoopVisual() {
           viewBox="0 0 400 340"
           role="img"
           aria-label={`The agent loop: think, act, read, then think again. For the Pune question it went round ${LAPS.length} times, once per tool, then left the loop to write the answer. It may go round at most ${PUNE_RUN.maxLoopRounds} times; a ring of ${PUNE_RUN.maxLoopRounds} beads fills in one bead per round used.`}
-          className="block h-auto w-full"
+          className="block h-auto w-full font-mono"
         >
           {/* Loop track */}
           <circle cx={C} cy={C} r={LR} fill="none" stroke="var(--color-beam)" strokeOpacity="0.14" strokeWidth="10" />
@@ -161,14 +161,14 @@ export function AgentLoopVisual() {
                     style={{ animationDelay: `${s.delay * LAP_MS}ms` }}
                   />
                 )}
-                <text x={p.x} y={p.y + 4.5} textAnchor="middle" fontSize="13" fontWeight="700" letterSpacing="1" fill="var(--color-ink)">
+                <text x={p.x} y={p.y + 4.5} textAnchor="middle" fontSize="14" fontWeight="700" letterSpacing="1" fill="var(--color-ink)">
                   {s.name}
                 </text>
                 <text
                   x={p.x}
                   y={below ? p.y + 52 : p.y - 40}
                   textAnchor="middle"
-                  fontSize="11.5"
+                  fontSize="12"
                   fill="var(--color-mute)"
                 >
                   {s.sub}
@@ -259,14 +259,14 @@ export function AgentLoopVisual() {
           <text x={C} y={C - 16} textAnchor="middle" fontSize="11" letterSpacing="2" fill="var(--color-mute)">
             ROUND
           </text>
-          <text x={C} y={C + 18} textAnchor="middle" fontSize="34" fontWeight="700" fill="var(--color-white)">
+          <text x={C} y={C + 18} textAnchor="middle" fontSize="28" fontWeight="700" fill="var(--color-white)">
             {round}
           </text>
           <text x={C} y={C + 36} textAnchor="middle" fontSize="11" fill="var(--color-mute)">
             of {PUNE_RUN.maxLoopRounds} max
           </text>
         </svg>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-0.5 font-mono text-[10.5px] text-mute">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-0.5 font-mono text-2xs text-mute">
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-beam" />
             tool round
@@ -312,21 +312,21 @@ export function AgentLoopVisual() {
               : 'border-line bg-void/70'
           }`}
         >
-          <div className={`xp-swap font-mono text-[11px] font-bold uppercase tracking-[0.12em] ${answering ? 'text-sig-final-hi' : 'text-dim'}`}>
+          <div className={`xp-swap font-mono text-2xs font-bold uppercase tracking-caps ${answering ? 'text-sig-final-hi' : 'text-dim'}`}>
             Final answer
           </div>
-          <p className={`xp-swap mt-1 text-[12.5px] leading-snug ${answering ? 'text-ink' : 'text-dim'}`}>
+          <p className={`xp-swap mt-1 text-sm leading-snug ${answering ? 'text-ink' : 'text-dim'}`}>
             {answering
               ? `No visible ISS pass from ${PUNE_RUN.place} in the next 3 days: ${PUNE_RUN.daylight} passes are in daylight and ${PUNE_RUN.inShadow} are in Earth's shadow.`
               : 'Waiting until the AI has enough evidence…'}
           </p>
           {answering && (
-            <p className="mt-1.5 font-mono text-[11px] text-sig-final-hi">Cites all 5 steps below ↓</p>
+            <p className="mt-1.5 font-mono text-2xs text-sig-final-hi">Cites all 5 steps below ↓</p>
           )}
         </div>
 
         <div className="border border-line bg-void/70 p-3">
-          <div className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-mute">
+          <div className="font-mono text-2xs font-bold uppercase tracking-caps text-mute">
             Tickets the AI collected
           </div>
           <ol className="mt-2 space-y-1.5">
@@ -352,14 +352,14 @@ export function AgentLoopVisual() {
                   } ${answering ? 'border-l-2 border-l-sig-final' : ''}`}
                   style={arriving ? { animationDelay: `${(2 / 3) * LAP_MS}ms` } : undefined}
                 >
-                  <span className="font-mono text-[10.5px] text-dim">{i + 1}</span>
+                  <span className="font-mono text-2xs text-dim">{i + 1}</span>
                   <span
-                    className={`shrink-0 font-mono text-[11.5px] font-semibold ${l.error ? 'text-sig-warn' : 'text-beam'}`}
+                    className={`shrink-0 font-mono text-xs font-semibold ${l.error ? 'text-sig-warn' : 'text-beam'}`}
                   >
                     {l.error ? '⚠' : l.ticket}
                   </span>
-                  <span className="text-[12px] leading-tight text-body">{l.result}</span>
-                  <span className="ml-auto shrink-0 font-mono text-[10.5px] text-dim">
+                  <span className="text-xs leading-tight text-body">{l.result}</span>
+                  <span className="ml-auto shrink-0 font-mono text-2xs text-dim">
                     {l.uses.length > 0 ? (
                       <>
                         used{' '}
@@ -378,7 +378,7 @@ export function AgentLoopVisual() {
               );
             })}
           </ol>
-          <p className="mt-2.5 text-[11.5px] leading-snug text-mute">
+          <p className="mt-2.5 text-sm leading-snug text-mute">
             The bulky data (orbit numbers, hourly forecasts) stays in Python. The
             AI only passes short tickets like <code className="font-mono text-beam">pass_1</code>{' '}
             from one tool to the next. The right column shows which earlier
@@ -413,7 +413,7 @@ export function SelfCorrectionStrip() {
         {FIX_STEPS.map((s, i) => (
           <li key={s.text} className="flex flex-col items-start gap-1.5">
             <span
-              className={`xp-walk w-full border border-line bg-void/80 px-2.5 py-1.5 font-mono text-[11.5px] ${TONE_TEXT[s.tone]}`}
+              className={`xp-walk w-full border border-line bg-void/80 px-2.5 py-1.5 font-mono text-xs ${TONE_TEXT[s.tone]}`}
               style={{ animationDelay: `${i * 1.5}s` }}
             >
               {s.text}

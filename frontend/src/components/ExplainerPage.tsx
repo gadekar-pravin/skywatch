@@ -62,19 +62,19 @@ const LOOP_STEPS = [
 
 const WHY_CARDS = [
   {
-    title: 'Orbital Math & Shadow',
+    title: 'Orbital math & shadow',
     plain:
       'You can only see the ISS when your sky is dark but the station is still lit by the Sun, like a plane catching the last light after sunset. Working that out takes precise orbit and shadow calculations.',
     tech: 'Predicting when the ISS rises above 15°, whether it is sunlit or in Earth’s shadow, and its RF Doppler shift requires SGP4 propagation and 3D Sun-Earth geometry.',
   },
   {
-    title: 'Live External Data',
+    title: 'Live external data',
     plain:
       "The station's orbit changes a little every day, and clouds change every hour. The answer needs fresh data from the internet, not memory.",
     tech: 'Orbits drift daily and skies change hourly. Tools fetch current CelesTrak orbital elements (TLEs), Open-Meteo hourly cloud forecasts, and NOAA geomagnetic Kp readings.',
   },
   {
-    title: 'Persistent Actions',
+    title: 'Persistent actions',
     plain:
       'A chat reply ends once the text appears. SkyWatch can also set a reminder that keeps watching the sky for you after the answer is done.',
     tech: 'A stateless chat response ends once text is printed. SkyWatch can arm SQLite alert rules monitored by a background Python watcher (disabled on the read-only replay site).',
@@ -141,7 +141,7 @@ const PAGE_TITLE = 'How It Works · SkyWatch';
 function UnderTheHood({ children }: { children: ReactNode }) {
   return (
     <details className="trace-details border border-line bg-void/50 px-3.5 py-2.5">
-      <summary className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.12em] text-beam">
+      <summary className="font-mono text-xs font-semibold uppercase tracking-caps text-beam">
         Under the hood
       </summary>
       <div className="mt-3 space-y-3">{children}</div>
@@ -240,18 +240,18 @@ export function ExplainerPage({
                   ref={headingRef}
                   id="h-explainer"
                   tabIndex={-1}
-                  className="font-display text-2xl font-bold uppercase tracking-[0.1em] text-white focus:outline-none sm:text-3xl"
+                  className="text-xl font-semibold leading-tight text-white focus:outline-none sm:text-3xl"
                 >
-                  SkyWatch: A Basic Python{' '}
-                  <span className="text-beam">Agentic AI Loop</span> in Action
+                  SkyWatch: a basic Python{' '}
+                  <span className="text-beam">agentic AI loop</span> in action
                 </h1>
-                <p className="max-w-[62ch] text-[14.5px] leading-relaxed text-body">
+                <p className="max-w-[62ch] text-base leading-relaxed text-body">
                   SkyWatch answers one kind of question: &ldquo;When can I see a
                   satellite from where I live?&rdquo; Because an AI model alone
                   cannot do orbit math or check tonight&apos;s clouds, SkyWatch
                   gives it a small set of real tools to choose from, step by step.
                 </p>
-                <p className="max-w-[62ch] text-[14.5px] leading-relaxed text-body">
+                <p className="max-w-[62ch] text-base leading-relaxed text-body">
                   Every step appears on screen, so you can watch the AI think,
                   act, check its work, and fix its mistakes. Throughout this page,
                   we follow one recorded question, in plain words:{' '}
@@ -296,7 +296,7 @@ export function ExplainerPage({
               <HeroPassSky />
             </div>
             <UnderTheHood>
-              <p className="max-w-[80ch] text-xs leading-relaxed text-mute">
+              <p className="max-w-[68ch] text-sm leading-relaxed text-mute">
                 SkyWatch was built to demonstrate how a small, transparent Python
                 agent loop combines an LLM with real deterministic tools.
                 Satellite pass prediction is an ideal test case: a standalone
@@ -312,9 +312,9 @@ export function ExplainerPage({
           <section aria-labelledby="h-why-tools" className="space-y-4">
             <div className="space-y-1.5">
               <h2 id="h-why-tools" className="scroll-mt-32 md:scroll-mt-20 hud-title text-sig-warn">
-                Why a Standalone LLM Cannot Do This Alone
+                Why a standalone LLM cannot do this alone
               </h2>
-              <p className="max-w-[80ch] text-[13.5px] leading-relaxed text-body">
+              <p className="max-w-[68ch] text-sm leading-relaxed text-body">
                 A chatbot answers from what it remembered during training—it
                 cannot calculate where a satellite will be, know today&apos;s
                 weather, or remind you later. Asked about the ISS over Pune, a
@@ -329,10 +329,10 @@ export function ExplainerPage({
                   <div key={c.title} className="flex gap-3 border border-line bg-void/70 p-3.5">
                     <G />
                     <div>
-                      <h3 className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-white">
+                      <h3 className="text-sm font-semibold text-white">
                         {c.title}
                       </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-mute">{c.plain}</p>
+                      <p className="mt-1.5 text-sm leading-relaxed text-mute">{c.plain}</p>
                     </div>
                   </div>
                 );
@@ -341,41 +341,41 @@ export function ExplainerPage({
             <UnderTheHood>
               <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {WHY_CARDS.map((c) => (
-                  <li key={c.title} className="text-xs leading-relaxed text-mute">
-                    <strong className="block font-mono text-[11px] uppercase tracking-[0.1em] text-ink">
+                  <li key={c.title} className="text-sm leading-relaxed text-mute">
+                    <strong className="block font-semibold text-ink">
                       {c.title}
                     </strong>
                     {c.tech}
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-mute">
+              <p className="text-sm text-mute">
                 Use the console&apos;s{' '}
                 <span className="text-body">
-                  Same Question: Without Tools vs. With Tools
+                  Same question: without tools vs. with tools
                 </span>{' '}
                 panel to see this contrast side by side on recorded or live runs.
               </p>
             </UnderTheHood>
           </section>
 
-          {/* 3. Inside the Python Agent Loop */}
+          {/* 3. Inside the Python agent loop */}
           <section
             aria-labelledby="h-loop"
             className="-mx-5 space-y-4 border-y-2 border-beam/50 bg-beam/[0.04] px-5 py-8"
           >
             <div className="space-y-2.5 border-l-4 border-beam pl-4">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-beam/80">
+              <p className="font-mono text-2xs font-bold uppercase tracking-caps text-beam/80">
                 The core idea of this page
               </p>
               <h2
                 id="h-loop"
-                className="scroll-mt-32 md:scroll-mt-20 font-display text-xl font-bold uppercase tracking-[0.1em] text-white sm:text-2xl"
+                className="scroll-mt-32 md:scroll-mt-20 text-xl font-semibold text-white"
               >
-                Inside the Python Agent Loop{' '}
-                <span className="normal-case text-beam">(ReAct)</span>
+                Inside the Python agent loop{' '}
+                <span className="text-beam">(ReAct)</span>
               </h2>
-              <p className="max-w-[80ch] text-[14.5px] leading-relaxed text-body">
+              <p className="max-w-[68ch] text-base leading-relaxed text-body">
                 <strong className="text-white">ReAct</strong> stands for{' '}
                 <strong className="text-white">Reason + Act</strong>. Instead of
                 answering in one go, the AI works in a loop: it thinks about
@@ -383,7 +383,7 @@ export function ExplainerPage({
                 (<em>Action</em>), reads the result (<em>Observation</em>), and
                 goes round again until it has enough to answer.
               </p>
-              <p className="max-w-[80ch] text-[14.5px] leading-relaxed text-body">
+              <p className="max-w-[68ch] text-base leading-relaxed text-body">
                 Python runs the loop, not the AI. It allows at most 12 rounds
                 and keeps the last one for the answer. The AI is told to take
                 every number from a tool, and its answer cites the steps those
@@ -399,17 +399,17 @@ export function ExplainerPage({
                   <span className="font-mono text-xs font-bold text-beam">
                     {i + 1} · {s.title}
                   </span>
-                  <span className="ml-1.5 font-mono text-[10.5px] text-dim">{s.term}</span>
-                  <p className="mt-1 text-[12.5px] leading-snug text-body">{s.body}</p>
+                  <span className="ml-1.5 font-mono text-2xs text-dim">{s.term}</span>
+                  <p className="mt-1 text-sm leading-snug text-body">{s.body}</p>
                 </li>
               ))}
             </ol>
 
             <div className="border border-sig-fix/40 bg-sig-fix/5 p-3.5">
-              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-sig-fix">
+              <div className="font-mono text-2xs font-bold uppercase tracking-caps text-sig-fix">
                 Retry &amp; Self-Correction Branch
               </div>
-              <p className="mt-1.5 max-w-[80ch] text-xs leading-relaxed text-body">
+              <p className="mt-1.5 max-w-[68ch] text-sm leading-relaxed text-body">
                 When a tool cannot do what was asked, it explains why and
                 suggests a fix—for example, after &ldquo;ISS&rdquo; matched 18
                 objects, the AI picked &ldquo;ISS (ZARYA)&rdquo;, the station
@@ -419,13 +419,13 @@ export function ExplainerPage({
               <div className="mt-3">
                 <SelfCorrectionStrip />
               </div>
-              <p className="mt-2 font-mono text-[10.5px] text-dim">
+              <p className="mt-2 text-2xs text-dim">
                 From another recorded run of the same Pune question.
               </p>
             </div>
 
             <UnderTheHood>
-              <p className="text-xs text-mute">
+              <p className="text-sm text-mute">
                 Implemented in{' '}
                 <code className="font-mono text-ink">backend/app/agent/loop.py</code>{' '}
                 as a bounded multi-turn JSON loop (up to 12 iterations).
@@ -436,21 +436,21 @@ export function ExplainerPage({
                     key={s.num}
                     className="flex flex-col border border-line border-t-2 border-t-beam bg-void/70 p-3"
                   >
-                    <span className="font-mono text-[11px] font-bold text-beam">
+                    <span className="font-mono text-2xs font-bold text-beam">
                       STEP {s.num}
                     </span>
-                    <span className="mt-0.5 text-[13px] font-semibold text-white">
+                    <span className="mt-0.5 text-sm font-semibold text-white">
                       {s.title}
                     </span>
-                    <p className="mt-1.5 text-xs leading-relaxed text-mute">
+                    <p className="mt-1.5 text-sm leading-relaxed text-mute">
                       {s.body}
                     </p>
                   </li>
                 ))}
               </ol>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <div className="border border-sig-fix/40 bg-sig-fix/5 p-3.5 text-xs leading-relaxed">
-                  <div className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-sig-fix">
+                <div className="border border-sig-fix/40 bg-sig-fix/5 p-3.5 text-sm leading-relaxed">
+                  <div className="font-mono text-2xs font-bold uppercase tracking-caps text-sig-fix">
                     Error codes and recovery hints
                   </div>
                   <p className="mt-1.5 text-body">
@@ -465,8 +465,8 @@ export function ExplainerPage({
                     reports why no pass matched) without crashing or guessing.
                   </p>
                 </div>
-                <div className="border border-line bg-void/70 p-3.5 text-xs leading-relaxed">
-                  <div className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-white">
+                <div className="border border-line bg-void/70 p-3.5 text-sm leading-relaxed">
+                  <div className="font-mono text-2xs font-bold uppercase tracking-caps text-white">
                     How to Read a Trace Step
                   </div>
                   <ul className="mt-1.5 space-y-1 text-mute">
@@ -492,7 +492,7 @@ export function ExplainerPage({
                   </ul>
                 </div>
               </div>
-              <p className="text-[11.5px] leading-relaxed text-dim">
+              <p className="text-sm leading-relaxed text-dim">
                 <strong className="text-mute">Guardrails &amp; caveats:</strong>{' '}
                 frozen run clock, last round reserved for the answer,
                 duplicate-call prevention, citations to unfinished steps
@@ -505,13 +505,13 @@ export function ExplainerPage({
             </UnderTheHood>
           </section>
 
-          {/* 4. The 6 Custom Python Tools */}
+          {/* 4. The 6 custom Python tools */}
           <section aria-labelledby="h-tools" className="space-y-4">
             <div className="space-y-1.5">
               <h2 id="h-tools" className="scroll-mt-32 md:scroll-mt-20 hud-title">
-                The 6 Custom Python Tools
+                The 6 custom Python tools
               </h2>
-              <p className="max-w-[80ch] text-[13.5px] leading-relaxed text-body">
+              <p className="max-w-[68ch] text-sm leading-relaxed text-body">
                 Each tool does one job well and hands its result to the next,
                 like stations on an assembly line.
               </p>
@@ -521,7 +521,7 @@ export function ExplainerPage({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-line font-mono text-[11px] uppercase tracking-[0.1em] text-dim">
+                    <tr className="border-b border-line font-mono text-2xs uppercase tracking-caps text-dim">
                       <th className="py-1.5 pr-3 font-semibold">Tool</th>
                       <th className="py-1.5 pr-3 font-semibold">Result ID</th>
                       <th className="py-1.5 pr-3 font-semibold">Data source</th>
@@ -531,9 +531,9 @@ export function ExplainerPage({
                   <tbody>
                     {TOOLS.map((t) => (
                       <tr key={t.tool} className="border-b border-line/50 align-top">
-                        <td className="py-2 pr-3 font-mono text-[11px] text-ink">{t.tool}</td>
-                        <td className="py-2 pr-3 font-mono text-[11px] text-beam">{t.artifact}</td>
-                        <td className="py-2 pr-3 font-mono text-[11px] text-dim">{t.source}</td>
+                        <td className="py-2 pr-3 font-mono text-2xs text-ink">{t.tool}</td>
+                        <td className="py-2 pr-3 font-mono text-2xs text-beam">{t.artifact}</td>
+                        <td className="py-2 pr-3 font-mono text-2xs text-dim">{t.source}</td>
                         <td className="py-2 leading-relaxed text-mute">{t.desc}</td>
                       </tr>
                     ))}
@@ -547,9 +547,9 @@ export function ExplainerPage({
           <section aria-labelledby="h-demos" className="space-y-4">
             <div className="space-y-1.5">
               <h2 id="h-demos" className="scroll-mt-32 md:scroll-mt-20 hud-title">
-                What to Try First
+                What to try first
               </h2>
-              <p className="max-w-[80ch] text-[13.5px] leading-relaxed text-body">
+              <p className="max-w-[68ch] text-sm leading-relaxed text-body">
                 Pick an example. Each one shows a different skill of the agent,
                 from linking all the tools together to honestly reporting that
                 nothing qualified.{' '}
@@ -559,7 +559,7 @@ export function ExplainerPage({
               </p>
             </div>
             {presets.length === 0 ? (
-              <p className="text-xs text-mute">
+              <p className="text-sm text-mute">
                 {presetsLoaded
                   ? 'Examples are unavailable right now.'
                   : 'Loading examples…'}
@@ -584,7 +584,7 @@ export function ExplainerPage({
                         <PresetGlyph presetId={p.preset_id} />
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-[13.5px] font-semibold text-white">
+                            <h3 className="text-sm font-semibold text-white">
                               {p.label}
                             </h3>
                             {meta && (
@@ -593,16 +593,16 @@ export function ExplainerPage({
                               </span>
                             )}
                           </div>
-                          <p className="text-xs leading-relaxed text-mute">
+                          <p className="text-sm leading-relaxed text-mute">
                             {meta?.plain ?? p.hint}
                           </p>
                           {!isStaticReplay && meta?.liveNote && (
-                            <p className="text-[11px] text-sig-warn">
+                            <p className="text-2xs text-sig-warn">
                               {meta.liveNote}
                             </p>
                           )}
                           {isStaticReplay && matchedReplay && (
-                            <p className="font-mono text-[11px] text-dim">
+                            <p className="font-mono text-2xs text-dim">
                               Recorded{' '}
                               {matchedReplay.started_at
                                 .slice(0, 16)
@@ -611,7 +611,7 @@ export function ExplainerPage({
                             </p>
                           )}
                           {isStaticReplay && !matchedReplay && (
-                            <p className="text-[11px] text-dim">
+                            <p className="text-2xs text-dim">
                               No matching completed recording is bundled for this
                               example.
                             </p>
@@ -645,7 +645,7 @@ export function ExplainerPage({
                 })}
               </div>
             )}
-            <p className="max-w-[80ch] border-l-2 border-sig-warn/60 pl-3 text-xs leading-relaxed text-mute">
+            <p className="max-w-[68ch] border-l-2 border-sig-warn/60 pl-3 text-sm leading-relaxed text-mute">
               In the Pune example, the honest answer was &ldquo;no visible pass in
               the next 3 days&rdquo;—5 passes happen in daylight, and 4 happen
               while the station is in Earth&apos;s shadow. The AI said so instead
@@ -658,7 +658,7 @@ export function ExplainerPage({
                     const meta = PRESET_CONCEPTS[p.preset_id];
                     if (!meta) return null;
                     return (
-                      <li key={p.preset_id} className="text-xs leading-relaxed text-mute">
+                      <li key={p.preset_id} className="text-sm leading-relaxed text-mute">
                         <strong className="text-ink">{p.label}:</strong> {meta.summary}
                       </li>
                     );

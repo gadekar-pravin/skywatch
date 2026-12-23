@@ -16,7 +16,7 @@ export function FullReasoning({ summary, stepId }: { summary: string; stepId: st
         role="region"
         aria-label={`Full reasoning for ${stepId}`}
         tabIndex={0}
-        className="answer-md reasoning-md mt-2 max-h-72 overflow-auto border-l-2 border-reason bg-reason/8 px-3 py-2 text-[13px] leading-relaxed text-body"
+        className="answer-md reasoning-md mt-2 max-h-72 overflow-auto border-l-2 border-reason bg-reason/8 px-3 py-2 text-sm leading-relaxed text-body"
       >
         {/* LLM text: raw HTML is not rendered and images are dropped. */}
         <Markdown disallowedElements={['img']} unwrapDisallowed>

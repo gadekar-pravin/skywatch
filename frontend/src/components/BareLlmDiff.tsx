@@ -44,13 +44,13 @@ export function BareLlmDiff({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="h-bare" className="hud-title text-sig-warn">
-          Same Question: Without Tools vs. With Tools
+          Same question: without tools vs. with tools
         </h3>
         <span className="font-mono text-xs text-mute">
           {model || 'gemini-3.8-flash'}
         </span>
       </div>
-      <p className="mt-1 text-xs text-mute">
+      <p className="mt-1 text-sm text-mute">
         Compare the same AI answering without orbit or weather tools against
         SkyWatch&apos;s top-ranked pass from tool results.
       </p>
@@ -68,7 +68,7 @@ export function BareLlmDiff({
               </span>
             )}
           </div>
-          <div className="mt-2.5 max-h-64 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed text-body">
+          <div className="mt-2.5 max-h-64 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-body">
             {bareResult ? (
               bareResult.status === 'ok' ? (
                 bareResult.text
@@ -158,7 +158,7 @@ export function BareLlmDiff({
               )}
             </dl>
           ) : (
-            <div className="mt-2.5 space-y-2 text-xs text-mute">
+            <div className="mt-2.5 space-y-2 text-sm text-mute">
               <p>
                 {status === 'idle'
                   ? 'SkyWatch’s top-ranked pass appears here once a run has ranked one.'

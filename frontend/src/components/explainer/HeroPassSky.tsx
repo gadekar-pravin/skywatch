@@ -84,7 +84,7 @@ export function HeroPassSky() {
           viewBox="0 0 600 270"
           role="img"
           aria-label={label}
-          className="block h-auto w-full"
+          className="block h-auto w-full font-mono"
         >
           <defs>
             <linearGradient id={`${uid}-night`} x1="0" y1="0" x2="0" y2="1">
@@ -219,12 +219,12 @@ export function HeroPassSky() {
 
         {/* Readouts are HTML so they stay legible when the SVG scales down */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2.5 sm:p-3">
-          <span className="border border-line bg-void/85 px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink">
+          <span className="border border-line bg-void/85 px-2 py-1 font-mono text-2xs font-semibold uppercase tracking-caps text-ink">
             {tally ? `${PUNE_RUN.windowHours} h over ${PUNE_RUN.place}` : `ISS pass ${step + 1} of ${PUNE_RUN.passes}`}
           </span>
           {!tally && (
             <span
-              className={`xp-swap border bg-void/85 px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] ${
+              className={`xp-swap border bg-void/85 px-2 py-1 font-mono text-2xs font-semibold uppercase tracking-caps ${
                 isDay ? 'border-brand/60 text-brand-hi' : 'border-edge text-mute'
               }`}
             >
@@ -236,30 +236,30 @@ export function HeroPassSky() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-[30%] flex justify-center px-3">
           {tally ? (
             <div className="xp-enter border border-sig-warn/60 bg-void/90 px-4 py-2.5 text-center shadow-[0_0_24px_rgba(232,128,62,0.18)]">
-              <div className="font-mono text-2xl font-bold text-white sm:text-3xl">
+              <div className="font-mono text-xl font-bold text-white sm:text-3xl">
                 {PUNE_RUN.qualifying} of {PUNE_RUN.passes} visible
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-body sm:text-xs">
+              <div className="mt-0.5 font-mono text-2xs text-body sm:text-xs">
                 {PUNE_RUN.daylight} in daylight · {PUNE_RUN.inShadow} in Earth&apos;s shadow
               </div>
             </div>
           ) : (
             <span
               key={`verdict-${step}`}
-              className="xp-enter hidden border border-line bg-void/85 px-2.5 py-1 font-mono text-xs text-body sm:inline"
+              className="xp-enter hidden border border-line bg-void/85 px-2.5 py-1 text-xs text-body sm:inline"
             >
               {verdict}
             </span>
           )}
         </div>
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-3 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-sig-ok">
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-3 font-mono text-2xs font-semibold tracking-caps text-sig-ok">
           PUNE · {PUNE_RUN.lat} {PUNE_RUN.lon}
         </span>
       </div>
 
       {/* On phones the verdict sits under the sky so it doesn't hide the pass */}
       {!tally && (
-        <p aria-hidden="true" className="m-0 font-mono text-[11.5px] text-body sm:hidden">
+        <p aria-hidden="true" className="m-0 text-xs text-body sm:hidden">
           {verdict}
         </p>
       )}
@@ -272,7 +272,7 @@ export function HeroPassSky() {
           return (
             <li
               key={i}
-              className={`xp-swap flex flex-col items-center border py-1 font-mono text-[10.5px] ${
+              className={`xp-swap flex flex-col items-center border py-1 font-mono text-2xs ${
                 current
                   ? 'border-beam bg-beam/10 text-white'
                   : seen
@@ -291,7 +291,7 @@ export function HeroPassSky() {
           );
         })}
       </ol>
-      <figcaption className="font-mono text-[11px] text-dim">
+      <figcaption className="text-2xs text-dim">
         Recorded run, {PUNE_RUN.recordedOn} · schematic sky, not to scale · ☀ daylight ◐ ISS in Earth&apos;s shadow
       </figcaption>
     </figure>

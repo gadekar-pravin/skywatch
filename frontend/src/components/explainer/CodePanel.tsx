@@ -65,12 +65,12 @@ export function CodePanel({ title, lines, active, animate, animKey, caption }: C
   return (
     <figure className="m-0 flex min-w-0 flex-col border border-line bg-[#00212a]">
       <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5">
-        <span className="font-mono text-[11px] text-mute">{title}</span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-dim">
+        <span className="font-mono text-2xs text-mute">{title}</span>
+        <span className="font-mono text-2xs uppercase tracking-caps text-dim">
           pseudo-Python
         </span>
       </div>
-      <pre className="m-0 flex-1 overflow-x-auto py-2.5 font-mono text-[12px] leading-[1.75]">
+      <pre className="m-0 flex-1 overflow-x-auto py-2.5 font-mono text-xs leading-[1.75]">
         <code key={animKey} className="block min-w-max">
           {lines.map((line, i) => {
             const [code, comment] = splitComment(line);
@@ -92,7 +92,7 @@ export function CodePanel({ title, lines, active, animate, animKey, caption }: C
         </code>
       </pre>
       {caption && (
-        <figcaption className="border-t border-line px-3 py-1.5 text-[11px] leading-snug text-dim">
+        <figcaption className="border-t border-line px-3 py-1.5 text-2xs leading-snug text-dim">
           {caption}
         </figcaption>
       )}

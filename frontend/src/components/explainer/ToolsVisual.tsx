@@ -262,7 +262,7 @@ function Pipeline({ active }: { active: number }) {
       viewBox="0 0 720 146"
       role="img"
       aria-label="How the tools pass results along: location and orbit feed the pass prediction, which feeds the weather check, and both feed the ranking. An alert is optional and was not used in this run."
-      className="mx-auto hidden h-auto w-full max-w-[720px] md:block"
+      className="mx-auto hidden h-auto font-mono w-full max-w-[720px] md:block"
     >
       {EDGES.map((e, i) => {
         const on = e.to === active;
@@ -299,7 +299,7 @@ function Pipeline({ active }: { active: number }) {
             <text x={n.x + 12} y={n.y + 19} fontSize="14" fontWeight="700" fill={tone}>
               {n.label}
             </text>
-            <text x={n.x + 12} y={n.y + 36} fontSize="11.5" fill="var(--color-mute)">
+            <text x={n.x + 12} y={n.y + 36} fontSize="12" fill="var(--color-mute)">
               {n.sub}
             </text>
           </g>
@@ -320,7 +320,7 @@ export function ToolsVisual() {
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex flex-col justify-center border border-line bg-void/70 px-3 py-2.5">
           <Pipeline active={active} />
-          <p className="font-mono text-[11px] text-dim md:mt-1">
+          <p className="text-2xs text-dim md:mt-1">
             In the Pune run, results flowed left to right. Ranking found no pass
             to recommend, and no alert was requested.
           </p>
@@ -344,17 +344,17 @@ export function ToolsVisual() {
               } ${t.unused ? 'opacity-75' : ''}`}
             >
               <div className="flex items-start gap-3">
-                <svg viewBox="0 0 120 64" aria-hidden="true" className="h-16 w-[120px] shrink-0 border border-line/70 bg-panel">
+                <svg viewBox="0 0 120 64" aria-hidden="true" className="h-16 w-[120px] font-mono shrink-0 border border-line/70 bg-panel">
                   <Instrument />
                 </svg>
                 <div className="min-w-0">
-                  <div className="font-mono text-[10.5px] text-dim">Tool {i + 1}</div>
-                  <h3 className="text-[13.5px] font-semibold text-white">{t.title}</h3>
-                  <p className="mt-0.5 text-[12px] leading-snug text-mute">{t.plain}</p>
+                  <div className="font-mono text-2xs text-dim">Tool {i + 1}</div>
+                  <h3 className="text-sm font-semibold text-white">{t.title}</h3>
+                  <p className="mt-0.5 text-sm leading-snug text-mute">{t.plain}</p>
                 </div>
               </div>
               <div
-                className={`mt-2.5 flex items-center justify-between gap-2 border-t border-line/60 pt-2 font-mono text-[11.5px] ${
+                className={`mt-2.5 flex items-center justify-between gap-2 border-t border-line/60 pt-2 font-mono text-xs ${
                   t.unused ? 'text-dim' : i === 4 ? 'text-sig-warn' : 'text-sig-fix'
                 }`}
               >

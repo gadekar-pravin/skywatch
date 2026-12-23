@@ -64,7 +64,7 @@ function readableJson(text: string): string {
 
 function MarkdownText({ children }: { children: string }) {
   return (
-    <div className="answer-md text-[13px] leading-relaxed text-body">
+    <div className="answer-md max-w-[90ch] text-sm leading-relaxed text-body">
       {/* LLM text: raw HTML is not rendered and images are dropped. */}
       <Markdown disallowedElements={['img']} unwrapDisallowed>
         {children}
@@ -111,7 +111,7 @@ function EnvelopeView({ text }: { text: string }) {
 
 function Body({ children, tone = 'text-body' }: { children: string; tone?: string }) {
   return (
-    <pre className={`whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed ${tone}`}>
+    <pre className={`whitespace-pre-wrap break-words font-mono text-xs leading-relaxed ${tone}`}>
       {children}
     </pre>
   );
@@ -119,7 +119,7 @@ function Body({ children, tone = 'text-body' }: { children: string; tone?: strin
 
 function Label({ children, tone }: { children: ReactNode; tone: string }) {
   return (
-    <p className={`mb-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em] ${tone}`}>
+    <p className={`mb-1 font-mono text-2xs font-bold uppercase tracking-caps ${tone}`}>
       {children}
     </p>
   );
@@ -141,7 +141,7 @@ function PromptMessage({
     // the previous call's response, so keep it folded here.
     return (
       <details className="trace-details">
-        <summary className="font-mono text-[11px] uppercase tracking-[0.14em] text-mute hover:text-white">
+        <summary className="font-mono text-2xs uppercase tracking-caps text-mute hover:text-white">
           Model's previous reply, sent back as history ({text.length.toLocaleString()} chars)
         </summary>
         <div className="mt-1.5">
@@ -198,10 +198,10 @@ const CallCard = memo(function CallCard({
   return (
     <article className="border border-line bg-void/50 p-3" aria-label={title}>
       <header className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-white">
+        <h3 className="text-base font-semibold text-white">
           {title}
         </h3>
-        <p className="font-mono text-[11px] text-mute">
+        <p className="font-mono text-2xs text-mute">
           {call.model}
           {!isBare && ` · ${call.messageCount} message${call.messageCount === 1 ? '' : 's'} in history`}
         </p>
@@ -213,7 +213,7 @@ const CallCard = memo(function CallCard({
         </Label>
         {call.systemInstruction && (
           <details open className="trace-details">
-            <summary className="font-mono text-[11px] uppercase tracking-[0.14em] text-beam hover:text-white">
+            <summary className="font-mono text-2xs uppercase tracking-caps text-beam hover:text-white">
               System instruction{!isBare && ' (sent with every call)'}
             </summary>
             <div className="mt-1.5">
@@ -239,7 +239,7 @@ const CallCard = memo(function CallCard({
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <Label tone={r?.status === 'error' ? 'text-sig-err' : 'text-sig-ok'}>Response</Label>
-          {stats && <p className="font-mono text-[11px] text-mute">{stats}</p>}
+          {stats && <p className="font-mono text-2xs text-mute">{stats}</p>}
         </div>
         {!r ? (
           status === 'running' ? (
@@ -302,11 +302,11 @@ export function LlmIoPanel({ calls, status }: { calls: LlmCall[]; status: RunSta
         <div>
           <h2
             id="h-llm-io"
-            className="font-display text-xl font-bold uppercase tracking-[0.12em] text-white"
+            className="text-xl font-semibold text-white"
           >
-            LLM Prompt &amp; Response
+            LLM prompt &amp; response
           </h2>
-          <p className="mt-0.5 text-xs text-mute">
+          <p className="mt-0.5 text-sm text-mute">
             What SkyWatch sends to Gemini on each call and what comes back. The
             system instruction is shown once; later prompts show only the
             messages added since the previous call.
@@ -319,7 +319,7 @@ export function LlmIoPanel({ calls, status }: { calls: LlmCall[]; status: RunSta
               type="button"
               aria-pressed={view === v}
               onClick={() => setView(v)}
-              className={`btn min-h-7 px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] ${
+              className={`btn min-h-7 px-2.5 ${
                 view === v ? 'border-beam text-white' : 'text-mute'
               }`}
             >

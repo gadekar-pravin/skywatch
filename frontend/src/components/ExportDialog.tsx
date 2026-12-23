@@ -87,16 +87,16 @@ export function ExportDialog({ open, runId, onClose }: ExportDialogProps) {
         <div className="flex items-center justify-between gap-2">
           <h2
             id="export-dialog-title"
-            className="font-display text-lg font-bold uppercase tracking-[0.12em] text-white"
+            className="text-xl font-semibold text-white"
           >
-            Grading Bundle Export
+            Grading bundle export
           </h2>
           <button value="close" className="btn">
             Close
           </button>
         </div>
 
-        <p className="text-xs text-mute">
+        <p className="text-sm text-mute">
           Redacted logs auto-saved to{' '}
           <code className="font-mono text-ink">
             logs/{runId ?? 'run_<id>'}.jsonl
@@ -149,7 +149,7 @@ export function ExportDialog({ open, runId, onClose }: ExportDialogProps) {
         </div>
 
         {error ? (
-          <p className="text-xs text-sig-err" role="alert">
+          <p className="text-sm text-sig-err" role="alert">
             {error}
           </p>
         ) : (

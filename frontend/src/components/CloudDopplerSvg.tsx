@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   PassesArtifact,
   PassRecord,
@@ -24,7 +24,20 @@ export function CloudDopplerSvg({
   // visible without a click; Hide collapses it.
   const [expanded, setExpanded] = useState(true);
 
-  const W = 440;
+  // One viewBox unit is one pixel, so the 12px labels stay 12px at any width.
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const [W, setW] = useState(440);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (width > 0) setW(Math.max(260, width)); // 0 while the chart is hidden
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const L = 40;
   const Rm = 12;
   const plotW = W - L - Rm;
@@ -60,9 +73,9 @@ export function CloudDopplerSvg({
     .filter((x): x is { passId: string; idx: number } => x !== null);
 
   const bw = hourly.length > 0 ? plotW / hourly.length : 6;
-  const cloudSvgH = 138;
+  const cloudSvgH = 184;
   const topY = 38;
-  const botY = 114;
+  const botY = 160;
   const cloudH = botY - topY;
 
   // Doppler curve points
@@ -75,9 +88,11 @@ export function CloudDopplerSvg({
           ...curve.map((pt) => Math.abs(pt.doppler_hz) / 1000)
         )
       : 1;
-  const dopSvgH = 126;
-  const dopMidY = 66;
-  const dopAmp = 34;
+  // On a narrow card the three labels under the curve take two lines
+  const dopNarrow = W < 420;
+  const dopSvgH = dopNarrow ? 184 : 168;
+  const dopMidY = 86;
+  const dopAmp = 54;
 
   const dopPoints = curve
     .map((pt, idx) => {
@@ -90,10 +105,10 @@ export function CloudDopplerSvg({
 
   const panelTitle =
     hasCloud && !hasDoppler
-      ? 'Hourly Cloud Cover'
+      ? 'Hourly cloud cover'
       : hasDoppler && !hasCloud
-        ? 'RF Doppler Shift'
-        : 'Cloud Cover & RF Doppler';
+        ? 'RF Doppler shift'
+        : 'Cloud cover & RF Doppler';
 
   return (
     <section className="hud p-3.5" aria-labelledby="h-chart">
@@ -104,7 +119,7 @@ export function CloudDopplerSvg({
           <h2 id="h-chart" className="hud-title">
             {panelTitle}
           </h2>
-          <InfoTip label="Cloud Cover and RF Doppler">
+          <InfoTip label="Cloud cover and RF Doppler">
             Hourly cloud cover across the search window (shown in UTC; pass
             table times are local) and radio frequency shift (Doppler) when a
             downlink frequency is requested.
@@ -131,7 +146,7 @@ export function CloudDopplerSvg({
         </div>
       </div>
 
-      <div id="cloud-doppler-body" hidden={!expanded} className="space-y-3">
+      <div ref={bodyRef} id="cloud-doppler-body" hidden={!expanded} className="space-y-3">
         {hasCloud && (
           <svg
             viewBox={`0 0 ${W} ${cloudSvgH}`}
@@ -323,7 +338,7 @@ export function CloudDopplerSvg({
             </text>
             <text
               x={L + plotW / 2}
-              y={dopSvgH - 6}
+              y={dopSvgH - (dopNarrow ? 22 : 6)}
               textAnchor="middle"
               fontSize="12"
               fill="var(--color-sig-final-hi)"
@@ -343,7 +358,7 @@ export function CloudDopplerSvg({
         )}
 
         {!hasCloud && !hasDoppler && (
-          <p className="py-3 text-center text-xs text-mute">
+          <p className="py-3 text-center text-sm text-mute">
             Cloud forecast not loaded for this run, and no radio downlink
             frequency was requested.
           </p>

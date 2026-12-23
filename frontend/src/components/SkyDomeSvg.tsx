@@ -68,9 +68,9 @@ export function SkyDomeSvg({ selectedPass }: SkyDomeSvgProps) {
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <h2 id="h-skydome" className="hud-title">
-            Sky Dome (Looking Up)
+            Sky dome (looking up)
           </h2>
-          <InfoTip label="Sky Dome">
+          <InfoTip label="Sky dome">
             Map of the sky looking straight up: the outer ring is the horizon
             (0°) and the center is overhead (90°). Hold the map above your head
             with N pointing north; east is then on your left, as in the real

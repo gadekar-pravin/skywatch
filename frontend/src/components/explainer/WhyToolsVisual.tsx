@@ -56,7 +56,7 @@ function Lamp({ on, label }: { on: boolean; label: string }) {
     <div className="flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className={`xp-swap grid size-6 shrink-0 place-items-center rounded-full border text-[12px] font-bold ${
+        className={`xp-swap grid size-6 shrink-0 place-items-center rounded-full border text-xs font-bold ${
           on
             ? 'border-sig-ok bg-sig-ok/20 text-sig-ok shadow-[0_0_14px_rgba(153,176,42,0.45)]'
             : 'border-sig-warn/70 bg-sig-warn/10 text-sig-warn'
@@ -64,7 +64,7 @@ function Lamp({ on, label }: { on: boolean; label: string }) {
       >
         {on ? '✓' : '✕'}
       </span>
-      <span className="text-[12.5px] text-body">
+      <span className="text-sm text-body">
         {label}{' '}
         <strong className={`xp-swap font-mono ${on ? 'text-sig-ok' : 'text-sig-warn'}`}>
           {on ? 'Yes' : 'No'}
@@ -104,45 +104,45 @@ export function WhyToolsVisual() {
     >
       {/* Without tools */}
       <div className="flex flex-col border border-dashed border-sig-warn/50 bg-void/70 p-3.5">
-        <div className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-sig-warn">
+        <div className="font-mono text-2xs font-bold uppercase tracking-caps text-sig-warn">
           Chatbot, no tools
         </div>
         <div className="mt-3 space-y-2.5">
-          <p className="ml-6 border border-line bg-deck px-3 py-2 text-[12.5px] leading-snug text-ink">
+          <p className="ml-6 border border-line bg-deck px-3 py-2 text-sm leading-snug text-ink">
             Find the best naked-eye ISS pass from {PUNE_RUN.place} in the next 72 hours, avoiding clouds and daylight.
           </p>
           <div className="mr-6 flex gap-2">
             <span
               aria-hidden="true"
-              className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-edge font-mono text-[10px] text-mute"
+              className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-edge font-mono text-2xs text-mute"
             >
               AI
             </span>
-            <p className="border border-line bg-panel px-3 py-2 text-[12.5px] leading-snug text-mute">
+            <p className="border border-line bg-panel px-3 py-2 text-sm leading-snug text-mute">
               Exact passes can&apos;t be predicted from memory. Check a tracking
               site closer to the date.
             </p>
           </div>
         </div>
-        <ul className="mt-auto space-y-1 pt-3 font-mono text-[11.5px] text-mute">
+        <ul className="mt-auto space-y-1 pt-3 text-xs text-mute">
           <li><span className="text-sig-warn">✕</span> No pass times</li>
           <li><span className="text-sig-warn">✕</span> No cloud forecast</li>
           <li><span className="text-sig-warn">✕</span> Can&apos;t remind you later</li>
         </ul>
-        <p className="mt-2 text-[10.5px] text-dim">Summary of the recorded no-tools answer.</p>
+        <p className="mt-2 text-2xs text-dim">Summary of the recorded no-tools answer.</p>
       </div>
 
       {/* With tools: the geometry SkyWatch actually computes */}
       <div className="grid grid-cols-1 gap-3 border border-line bg-void/70 p-3.5 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div>
-          <div className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-sig-ok">
+          <div className="font-mono text-2xs font-bold uppercase tracking-caps text-sig-ok">
             SkyWatch, with tools
           </div>
           <svg
             viewBox="0 0 520 300"
             role="img"
             aria-label="Side view of the Sun, Earth and the ISS, not to scale. Sunlight comes from the left and Earth casts a shadow to the right. You can see the ISS only when Pune's sky is dark and the ISS is still in sunlight, which happens just after sunset or before dawn."
-            className="mt-2 block h-auto w-full"
+            className="mt-2 block h-auto w-full font-mono"
           >
             <defs>
               <radialGradient id={`${uid}-sun`} cx="0" cy="0.5" r="1">
@@ -267,13 +267,13 @@ export function WhyToolsVisual() {
               </g>
             </g>
           </svg>
-          <p className="mt-1 font-mono text-[10.5px] text-dim">Not to scale · the ISS orbits about 420 km up</p>
+          <p className="mt-1 text-2xs text-dim">Not to scale · the ISS orbits about 420 km up</p>
         </div>
 
         {/* The two conditions, as indicator lamps */}
         <div className="flex flex-col gap-3">
           <div>
-            <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-mute">
+            <div className="font-mono text-2xs uppercase tracking-caps text-mute">
               {scene.title}
             </div>
             <div className="mt-2 space-y-2">
@@ -282,7 +282,7 @@ export function WhyToolsVisual() {
             </div>
           </div>
           <div
-            className={`xp-swap border px-3 py-2 text-[12.5px] font-semibold ${
+            className={`xp-swap border px-3 py-2 text-sm font-semibold ${
               visible
                 ? 'border-sig-ok/70 bg-sig-ok/10 text-sig-ok'
                 : 'border-sig-warn/60 bg-sig-warn/10 text-sig-warn'
@@ -294,7 +294,7 @@ export function WhyToolsVisual() {
             {SCENES.map((s, i) => (
               <li
                 key={s.title}
-                className={`xp-swap flex items-baseline justify-between gap-2 font-mono text-[11.5px] ${
+                className={`xp-swap flex items-baseline justify-between gap-2 font-mono text-xs ${
                   i === shownStep ? 'text-white' : 'text-dim'
                 }`}
               >
@@ -302,7 +302,7 @@ export function WhyToolsVisual() {
                 <span className={i === shownStep ? 'text-beam' : ''}>{s.count}</span>
               </li>
             ))}
-            <li className="pt-0.5 text-[10.5px] text-dim">Counts from the recorded {PUNE_RUN.windowHours}-hour Pune run.</li>
+            <li className="pt-0.5 text-2xs text-dim">Counts from the recorded {PUNE_RUN.windowHours}-hour Pune run.</li>
           </ul>
         </div>
         <div className="md:col-span-2">

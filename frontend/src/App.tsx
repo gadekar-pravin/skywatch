@@ -647,7 +647,7 @@ export default function App() {
           : 'bg-sig-ok';
 
   return (
-    <div className="hud-grid min-h-screen font-sans text-[13px] text-body">
+    <div className="hud-grid min-h-screen font-sans text-sm text-body">
       {/* Page backdrop: body paints --color-page, the starfield sits on it */}
       <Starfield paused={explainerOpen && explainerMotionPaused} />
       {/* Top Mission Control Header */}
@@ -674,11 +674,11 @@ export default function App() {
               live data */}
           {IS_STATIC_REPLAY && (
             <span className="-ml-2.5 flex items-center gap-3 border-l border-[#0D4654] pl-4 font-mono">
-              <span className="flex items-center gap-[7px] text-[11.5px] font-semibold tracking-[0.12em] text-[#E0A458]">
+              <span className="flex items-center gap-[7px] text-xs font-semibold tracking-caps text-[#E0A458]">
                 <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-current" />
                 REPLAY
               </span>
-              <span className="whitespace-nowrap text-[12.5px] text-[#93A1A1]">
+              <span className="whitespace-nowrap text-xs text-[#93A1A1]">
                 recorded runs
               </span>
             </span>
@@ -749,7 +749,7 @@ export default function App() {
             <span className="inline-flex items-center gap-2">
               <span className="lbl">Model</span>
               <span
-                className="chip min-h-9 border-line px-3 font-mono text-[13px] font-normal normal-case tracking-normal text-beam"
+                className="chip min-h-9 border-line px-3 font-mono text-xs font-normal normal-case tracking-normal text-beam"
                 title="The model this recorded run used"
               >
                 {loadedReplay.run.model}
@@ -826,7 +826,7 @@ export default function App() {
               {showRunCallout && (
                 <div
                   role="status"
-                  className="run-callout frost-float absolute left-0 top-full z-40 mt-3 flex w-max max-w-[calc(100vw-2.5rem)] items-center gap-3 border border-brand-hi py-2 pl-3 pr-1.5 text-[12.5px] text-ink shadow-lg shadow-black/40"
+                  className="run-callout frost-float absolute left-0 top-full z-40 mt-3 flex w-max max-w-[calc(100vw-2.5rem)] items-center gap-3 border border-brand-hi py-2 pl-3 pr-1.5 text-sm text-ink shadow-lg shadow-black/40"
                 >
                   <span>
                     <span className="font-semibold text-brand-hi">
@@ -866,7 +866,7 @@ export default function App() {
             type="button"
             aria-current={explainerOpen ? 'page' : undefined}
             onClick={openExplainer}
-            className="btn btn-primary font-display text-sm uppercase tracking-[0.16em]"
+            className="btn btn-primary text-sm"
           >
             How it works
           </button>
@@ -895,7 +895,7 @@ export default function App() {
             <h2 id="h-intro" className="hud-title text-beam">
               What you are watching
             </h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-body">
+            <p className="mt-1 text-sm leading-relaxed text-body">
               SkyWatch is a Python AI agent that answers sky-watching questions,
               like when the ISS will pass overhead and whether the sky will be
               clear, by calling live orbit and weather tools. This page replays
@@ -959,14 +959,14 @@ export default function App() {
                   }
                 }}
                 placeholder="Ask SkyWatch to plan an ISS optical pass, compute RF Doppler shift, or arm a sky alert…"
-                className="field min-h-[68px] flex-1 resize-y px-4 py-3 text-[16px] leading-relaxed"
+                className="field min-h-[68px] flex-1 resize-y px-4 py-3 text-base leading-relaxed"
               />
               <div className="flex gap-2 md:w-[200px] md:flex-col">
                 <button
                   type="button"
                   disabled={isRunning || !promptInput.trim()}
                   onClick={() => void handleStartMission()}
-                  className="btn btn-primary min-h-12 flex-1 font-display text-sm uppercase tracking-[0.16em]"
+                  className="btn btn-primary min-h-12 flex-1 text-sm"
                 >
                   {isRunning ? (
                     <>
@@ -1008,7 +1008,7 @@ export default function App() {
                           setActivePresetId(p.preset_id);
                           void handleStartMission(p.prompt, p.preset_id);
                         }}
-                        className={`btn min-h-8 px-3 font-sans text-[12.5px] ${
+                        className={`btn min-h-8 px-3 text-xs ${
                           isActive ? 'border-beam text-beam' : 'text-mute'
                         }`}
                       >
@@ -1018,7 +1018,7 @@ export default function App() {
                   })}
                 </div>
                 {activePreset && (
-                  <p className="text-xs text-dim">
+                  <p className="text-sm text-dim">
                     Selected example: {activePreset.hint}
                   </p>
                 )}
@@ -1029,7 +1029,7 @@ export default function App() {
           <div className="mission-bar frost-behind relative isolate z-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] border-beam px-4 py-3">
             <span className="lbl text-beam">Mission</span>
             {/* Phones: the question gets its own row above the buttons */}
-            <p className="line-clamp-6 min-w-0 flex-1 basis-full text-[18px] font-semibold leading-snug text-white md:line-clamp-2 md:basis-0">
+            <p className="line-clamp-6 min-w-0 flex-1 basis-full text-xl font-semibold leading-snug text-white md:line-clamp-2 md:basis-0">
               {runPrompt ?? 'Loading the latest saved run…'}
             </p>
             {!IS_STATIC_REPLAY && (
@@ -1037,7 +1037,7 @@ export default function App() {
                 type="button"
                 disabled={isRunning}
                 onClick={() => setEditingPrompt(true)}
-                className="btn btn-primary font-display text-sm uppercase tracking-[0.16em]"
+                className="btn btn-primary text-sm"
               >
                 New mission
               </button>
@@ -1053,7 +1053,7 @@ export default function App() {
                         type="button"
                         disabled={replayPlaying}
                         onClick={() => void playReplay(loadedReplay)}
-                        className={`btn btn-primary font-display text-sm uppercase tracking-[0.16em] ${
+                        className={`btn btn-primary text-sm ${
                           replayCued ? 'start-beckon' : ''
                         }`}
                       >
@@ -1062,7 +1062,7 @@ export default function App() {
                       {replayCued && !startTipClosed && !explainerOpen && (
                         <div
                           role="status"
-                          className="run-callout start-callout frost-float absolute left-0 top-full z-40 mt-3 flex w-[min(22rem,calc(100vw-2.5rem))] items-start gap-3 border border-brand-hi py-2 pl-3 pr-1.5 text-left text-[12.5px] normal-case tracking-normal text-ink shadow-lg shadow-black/40 md:left-auto md:right-0"
+                          className="run-callout start-callout frost-float absolute left-0 top-full z-40 mt-3 flex w-[min(22rem,calc(100vw-2.5rem))] items-start gap-3 border border-brand-hi py-2 pl-3 pr-1.5 text-left text-sm normal-case tracking-normal text-ink shadow-lg shadow-black/40 md:left-auto md:right-0"
                         >
                           <span>
                             <span className="font-semibold text-brand-hi">
@@ -1086,7 +1086,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => void playReplay(loadedReplay, 'instant')}
-                      className="text-xs text-beam underline decoration-beam/50 underline-offset-2 hover:text-white"
+                      className="text-sm text-beam underline decoration-beam/50 underline-offset-2 hover:text-white"
                     >
                       Skip to result
                     </button>
@@ -1095,7 +1095,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => void playReplay(loadedReplay)}
-                    className="btn btn-primary font-display text-sm uppercase tracking-[0.16em]"
+                    className="btn btn-primary text-sm"
                   >
                     ↻ Replay again
                   </button>
@@ -1106,13 +1106,13 @@ export default function App() {
         )}
         {IS_STATIC_REPLAY ? (
           <TypewriterText
-            className="mt-2 text-xs text-mute"
+            className="mt-2 text-sm text-mute"
             segments={[
               { text: 'Read-only replay site: these are recorded runs of the SkyWatch agent, played back step by step.' },
               ...(runStartedAt
                 ? [
                     { text: ' ' },
-                    { text: `Recorded ${formatUtcStamp(runStartedAt)}`, className: 'font-mono text-body' },
+                    { text: `Recorded ${formatUtcStamp(runStartedAt)}`, className: 'font-mono text-xs text-body' },
                     { text: '.' },
                   ]
                 : []),
@@ -1123,16 +1123,16 @@ export default function App() {
           />
         ) : isReplay && runStartedAt ? (
           <TypewriterText
-            className="mt-2 text-xs text-mute"
+            className="mt-2 text-sm text-mute"
             segments={[
               { text: 'Replaying recorded run from ' },
-              { text: formatUtcStamp(runStartedAt), className: 'font-mono text-body' },
+              { text: formatUtcStamp(runStartedAt), className: 'font-mono text-xs text-body' },
               { text: ' (live satellite position and alert banners are hidden during replay).' },
             ]}
           />
         ) : null}
         {startError && (
-          <p className="mt-2 text-xs text-sig-err" role="alert">
+          <p className="mt-2 text-sm text-sig-err" role="alert">
             {startError}
           </p>
         )}
@@ -1148,7 +1148,7 @@ export default function App() {
           <div className="hud border-beam/30 px-4 py-3.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="h-onboarding" className="hud-title text-beam">
-                How SkyWatch Works
+                How SkyWatch works
               </h2>
               <button
                 type="button"
@@ -1158,12 +1158,12 @@ export default function App() {
                 How the Python agent works →
               </button>
             </div>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-body">
+            <p className="mt-1.5 text-sm leading-relaxed text-body">
               SkyWatch shows how a Python AI agent uses tools to predict
               satellite passes. Pick an example above to run it, follow each
               step, then select a pass to see where to look.
             </p>
-            <ol className="mt-3 grid grid-cols-1 gap-2.5 text-xs md:grid-cols-3">
+            <ol className="mt-3 grid grid-cols-1 gap-2.5 text-sm md:grid-cols-3">
               <li className="border border-line bg-void/60 px-3 py-2">
                 <span className="font-mono font-bold text-beam">01</span>{' '}
                 <span className="font-semibold text-ink">Start a mission</span>
@@ -1200,7 +1200,7 @@ export default function App() {
       {/* New-alert banner stays on the page; the full alerts panel is a drawer */}
       {!isReplay && latestBanner && (
         <div className="px-5 pt-4 md:px-10 md:pt-8">
-          <div className="step-in flex items-start justify-between gap-3 border border-sig-warn bg-sig-warn/15 p-2.5 backdrop-blur-[7px] text-xs text-sig-warn">
+          <div className="step-in flex items-start justify-between gap-3 border border-sig-warn bg-sig-warn/15 p-2.5 backdrop-blur-[7px] text-sm text-sig-warn">
             <p role="status" aria-live="polite" className="min-w-0 flex-1 break-words">
               {latestBanner.message}
             </p>
@@ -1258,11 +1258,11 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => void playReplay(loadedReplay)}
-                    className="btn btn-primary min-h-12 px-6 font-display text-sm uppercase tracking-[0.16em]"
+                    className="btn btn-primary min-h-12 px-6 text-sm"
                   >
                     ▶ Watch the agent solve it
                   </button>
-                  <p className="max-w-md text-xs text-mute">
+                  <p className="max-w-md text-sm text-mute">
                     Plays the recorded run step by step: each thought, tool
                     call and result.{' '}
                     <button

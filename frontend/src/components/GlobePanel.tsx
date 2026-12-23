@@ -261,7 +261,7 @@ export function GlobePanel({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="h-globe" className="hud-title">
-            Orbital Globe
+            Orbital globe
           </h2>
           {mode === 'replay' ? (
             <span className="chip border-edge text-mute">
@@ -276,7 +276,7 @@ export function GlobePanel({
           ) : null}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-dim">Drag · zoom</span>
+          <span className="text-2xs text-dim">Drag · zoom</span>
           <button
             type="button"
             onClick={handleCenterObserver}
@@ -292,7 +292,7 @@ export function GlobePanel({
       {webglError ? (
         <div
           role="alert"
-          className="border border-sig-warn/60 bg-sig-warn/10 p-4 text-xs text-sig-warn"
+          className="border border-sig-warn/60 bg-sig-warn/10 p-4 text-sm text-sig-warn"
         >
           <p className="font-semibold">3D WebGL Globe unavailable</p>
           <p className="mt-1 text-body">

@@ -46,9 +46,9 @@ export function PassCards({
     return (
       <section aria-labelledby="h-passes" className="hud space-y-2 p-3.5">
         <h2 id="h-passes" className="hud-title">
-          Upcoming Passes
+          Upcoming passes
         </h2>
-        <div className="border border-dashed border-edge bg-panel/60 p-4 text-xs text-mute">
+        <div className="border border-dashed border-edge bg-panel/60 p-4 text-sm text-mute">
           {emptyText}
         </div>
       </section>
@@ -82,9 +82,9 @@ export function PassCards({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 id="h-passes" className="hud-title">
-            Upcoming Passes
+            Upcoming passes
           </h2>
-          <InfoTip label="Upcoming Passes">
+          <InfoTip label="Upcoming passes">
             Optical mode requires a dark sky, sunlit satellite, and clouds below
             your limit. Radio mode ranks passes by max elevation and duration,
             and works day or night through clouds. Scores run 0–100.
@@ -97,11 +97,11 @@ export function PassCards({
           </p>
         )}
       </div>
-      <p className="text-xs text-mute">
+      <p className="text-sm text-mute">
         Click any pass to plot it on the globe and sky map.
       </p>
       {!score && status === 'completed' && (
-        <p className="border border-sig-warn/40 bg-sig-warn/10 px-2.5 py-1.5 text-xs text-sig-warn">
+        <p className="border border-sig-warn/40 bg-sig-warn/10 px-2.5 py-1.5 text-sm text-sig-warn">
           No pass ranking was produced for this run.
         </p>
       )}
@@ -114,7 +114,7 @@ export function PassCards({
       <div ref={listRef} className="relative -mx-3.5 max-h-[13rem] overflow-auto border-y border-line">
         <div
           aria-hidden="true"
-          className={`lbl sticky top-0 z-10 grid ${cols} ${minW} gap-x-1.5 border-b border-line bg-panel px-1.5 py-1 text-[10px]`}
+          className={`lbl sticky top-0 z-10 grid ${cols} ${minW} gap-x-1.5 border-b border-line bg-panel px-1.5 py-1 text-2xs`}
         >
           <span>Rank</span>
           <span>Pass</span>
@@ -155,17 +155,17 @@ export function PassCards({
                   >
                     <span>
                       {isBest ? (
-                        <span className="chip chip-solid-ok px-1.5 py-px text-[10px]">
+                        <span className="chip chip-solid-ok px-1.5 py-px text-2xs">
                           BEST
                         </span>
                       ) : st?.qualified ? (
                         <span className="font-bold text-beam">#{st.rank}</span>
                       ) : isRejected ? (
-                        <span className="chip border-sig-err px-1.5 py-px text-[10px] text-sig-err">
+                        <span className="chip border-sig-err px-1.5 py-px text-2xs text-sig-err">
                           FILTERED
                         </span>
                       ) : (
-                        <span className="chip border-edge px-1.5 py-px text-[10px] text-mute">
+                        <span className="chip border-edge px-1.5 py-px text-2xs text-mute">
                           {status === 'running' ? 'SCORING…' : 'UNRANKED'}
                         </span>
                       )}
@@ -216,12 +216,12 @@ export function PassCards({
                             }}
                           />
                           <span
-                            className={`relative text-[13px] font-bold ${
+                            className={`relative text-sm font-bold leading-4 ${
                               isBest ? 'text-sig-ok' : 'text-white'
                             }`}
                           >
                             <span className="sr-only">score </span>
-                            {st.score}
+                            {st.score.toFixed(1)}
                           </span>
                         </>
                       ) : (
@@ -236,7 +236,7 @@ export function PassCards({
                       {isClipped && (
                         <span
                           title="Pass started or ended outside the search window"
-                          className="chip border-sig-warn px-1.5 py-px text-[10px] text-sig-warn"
+                          className="chip border-sig-warn px-1.5 py-px text-2xs text-sig-warn"
                         >
                           CLIPPED
                         </span>

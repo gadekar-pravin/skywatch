@@ -142,7 +142,7 @@ export function AlertsPanel({
       <section className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 id="h-alerts" className="hud-title">
-            Watchers &amp; Alerts
+            Watchers &amp; alerts
           </h2>
           <div className="flex items-center gap-2">
             <span
@@ -159,19 +159,19 @@ export function AlertsPanel({
         </div>
 
         {activeRules.length === 0 ? (
-          <p className="text-xs text-mute">
+          <p className="text-sm text-mute">
             No active watchers. Try the pass-reminder example or ask the agent
             to set a pass countdown, proximity, or Kp alert.
           </p>
         ) : (
-          <ul className="space-y-2 text-xs">
+          <ul className="space-y-2 text-sm">
             {activeRules.map((r) => (
               <li
                 key={r.alert_id}
                 className="space-y-1.5 border border-sig-ok/40 bg-sig-ok/5 p-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-[0.14em] text-sig-ok">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-2xs font-bold tracking-caps text-sig-ok">
                     <span
                       aria-hidden="true"
                       className="blink h-2 w-2 rounded-full bg-sig-ok"
@@ -188,7 +188,7 @@ export function AlertsPanel({
                     Remove
                   </button>
                 </div>
-                <div className="font-sans text-xs font-semibold text-ink">
+                <div className="font-sans text-sm font-semibold text-ink">
                   {RULE_TYPE_LABELS[r.rule_type] ?? r.rule_type}{' '}
                   <span className="font-mono font-normal text-mute">
                     ({r.channel})
@@ -208,10 +208,10 @@ export function AlertsPanel({
 
         {/* ntfy topic slug config */}
         <div className="space-y-1.5 border-t border-line pt-3">
-          <label htmlFor="ntfy-topic" className="block text-xs font-medium text-ink">
+          <label htmlFor="ntfy-topic" className="block text-sm font-medium text-ink">
             Push notifications (ntfy.sh topic)
           </label>
-          <p className="text-xs text-mute">
+          <p className="text-sm text-mute">
             Optional: enter a topic name for phone or desktop alerts — stored on
             the server, never sent to the AI.
           </p>
@@ -236,11 +236,11 @@ export function AlertsPanel({
             </button>
           </div>
           {!slugValid && (
-            <p className="text-xs text-sig-err">
+            <p className="text-sm text-sig-err">
               Use 3–64 letters, digits, &lsquo;_&rsquo; or &lsquo;-&rsquo; (raw URLs rejected).
             </p>
           )}
-          <p className="text-xs text-dim">
+          <p className="text-sm text-dim">
             Discord webhook (.env only):{' '}
             {settings?.discord_configured ? 'Configured' : 'Not set'}
           </p>
@@ -278,7 +278,7 @@ export function AlertsPanel({
         {feedback && (
           <p
             role="status"
-            className={`text-xs ${feedback.kind === 'ok' ? 'text-sig-ok' : 'text-sig-err'}`}
+            className={`text-sm ${feedback.kind === 'ok' ? 'text-sig-ok' : 'text-sig-err'}`}
           >
             {feedback.text}
           </p>
