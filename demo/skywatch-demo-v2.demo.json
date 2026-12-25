@@ -1,0 +1,691 @@
+{
+  "name": "skywatch-demo-v2",
+  "window": {
+    "width": 1920,
+    "height": 1050,
+    "left": 0,
+    "top": 0,
+    "display": 0
+  },
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "background": "0x0B1014"
+  },
+  "viewport": {
+    "minWidth": 1280,
+    "minHeight": 720
+  },
+  "narration": {
+    "provider": "gemini",
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Achernar"
+  },
+  "narrationDryRun": {
+    "provider": "say",
+    "voice": "Samantha",
+    "rate": 178
+  },
+  "padSeconds": 0.5,
+  "preRollSeconds": 1.0,
+  "postRollSeconds": 0.5,
+  "cursor": {
+    "start": {
+      "x": 0.52,
+      "y": 0.32
+    }
+  },
+  "endCard": {
+    "duration": 2.5,
+    "fade": 0.4,
+    "icon": "../frontend/public/apple-touch-icon.png",
+    "title": "SkyWatch Mission Control",
+    "subtitle": "Agentic AI satellite pass planner with SGP4 orbits, live clouds & background alerts.",
+    "badges": [
+      "Gemini ReAct Agent",
+      "SGP4 + Earth Shadow",
+      "Live 3D Globe & Alerts"
+    ],
+    "credit": "skywatch.pravingadekar.com · github.com/gadekar-pravin/skywatch",
+    "background": "#0B1014",
+    "accent": "#5DB0E9"
+  },
+  "setup": {
+    "tabs": [
+      {
+        "as": "site",
+        "url": "http://127.0.0.1:5173/"
+      },
+      {
+        "as": "log",
+        "url": "https://github.com/gadekar-pravin/skywatch/blob/main/logs/run_20261220_103126_694355.md"
+      }
+    ],
+    "actions": [
+      {
+        "waitFor": {
+          "surface": "site",
+          "selector": "button",
+          "text": "Best ISS pass + 15-min reminder",
+          "timeout": 15000
+        }
+      },
+      {
+        "waitFor": {
+          "surface": "site",
+          "selector": "skywatch-brand-live",
+          "timeout": 10000
+        }
+      },
+      {
+        "hold": 1.2
+      },
+      {
+        "click": {
+          "surface": "site",
+          "selector": "#h-onboarding"
+        }
+      },
+      {
+        "assert": {
+          "surface": "site",
+          "js": "document.querySelectorAll('section[aria-labelledby=\"h-mission\"] button').length >= 4",
+          "message": "Presets did not load — make sure backend (127.0.0.1:8000) and frontend (127.0.0.1:5173) are running.",
+          "timeout": 5000
+        }
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "overview",
+      "text": "This is SkyWatch, an AI agent that plans satellite sightings. A language model can't calculate orbits or check tonight's clouds on its own, so SkyWatch gives it tools that can.",
+      "actions": [
+        {
+          "hold": 2
+        },
+        {
+          "move": {
+            "surface": "site",
+            "selector": "#h-onboarding",
+            "ms": 900
+          }
+        },
+        {
+          "hold": 3
+        },
+        {
+          "move": {
+            "surface": "site",
+            "x": 0.5,
+            "y": 0.24,
+            "ms": 800
+          }
+        }
+      ]
+    },
+    {
+      "id": "how-it-works",
+      "text": "The How it works page shows the loop. The model picks one tool, Python runs it, and the result returns to the model, for up to twelve rounds. There are six tools: location, orbit, passes, weather, ranking, and alerts.",
+      "actions": [
+        {
+          "click": {
+            "surface": "site",
+            "selector": "header button",
+            "text": "How it works",
+            "moveMs": 650
+          }
+        },
+        {
+          "waitFor": {
+            "surface": "site",
+            "selector": "#h-explainer",
+            "timeout": 5000
+          }
+        },
+        {
+          "hold": 1.4
+        },
+        {
+          "click": {
+            "surface": "site",
+            "selector": "nav[aria-label=\"On this page\"] button",
+            "text": "ReAct loop",
+            "moveMs": 650
+          }
+        },
+        {
+          "hold": 6.5
+        },
+        {
+          "click": {
+            "surface": "site",
+            "selector": "nav[aria-label=\"On this page\"] button",
+            "text": "The 6 tools",
+            "moveMs": 650
+          }
+        }
+      ]
+    },
+    {
+      "id": "radio-live",
+      "text": "Here is a live run. Which space station pass over Pune is best for the one forty-five point eight megahertz radio downlink? Each card shows the model's thought, the tool it called, and the result. On the left, the flow graph tracks how each result feeds the next tool. Radio works in daylight and through cloud, so radio passes are ranked by elevation and duration instead.",
+      "actions": [
+        {
+          "click": {
+            "surface": "site",
+            "selector": "button",
+            "text": "← Back to Mission Control",
+            "moveMs": 500
+          }
+        },
+        {
+          "eval": {
+            "surface": "site",
+            "js": "window.scrollTo({ top: 0, behavior: 'smooth' })"
+          }
+        },
+        {
+          "hold": 0.5
+        },
+        {
+          "click": {
+            "surface": "site",
+            "selector": "button",
+            "text": "ISS radio pass & Doppler (145.8 MHz)",
+            "moveMs": 650
+          }
+        },
+        {
+          "waitFor": {
+            "surface": "site",
+            "selector": "#trace-step_1",
+            "timeout": 30000
+          }
+        },
+        {
+          "eval": {
+            "surface": "site",
+            "js": "(() => { clearInterval(window.__follow); window.__last = null; window.__follow = setInterval(() => { if (document.querySelector('#mission-result')) { clearInterval(window.__follow); return; } const c = document.querySelectorAll('[id^=\"trace-\"]'); const e = c[c.length - 1]; if (e && e.id !== window.__last) { window.__last = e.id; e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 400); })()"
+          }
+        },
+        {
+          "move": {
+            "surface": "site",
+            "x": 0.12,
+            "y": 0.5,
+            "ms": 800
+          }
+        }
+      ]
+    },
+    {
+      "id": "radio-orbits",
+      "text": "The pass times are not guesses. A Python tool takes orbit data published by CelesTrak and runs it through SGP4, the standard model for predicting satellite positions. For a radio mission, the tool also calculates how fast the station is moving toward or away from Pune during each pass. That speed gives the Doppler shift.",
+      "actions": [
+        {
+          "waitFor": {
+            "surface": "site",
+            "selector": "#mission-result",
+            "timeout": 34000
+          }
+        },
+        {
+          "assert": {
+            "surface": "site",
+            "js": "(() => { const p = document.querySelector('section[aria-labelledby=\"h-trace\"]'); const st = p && p.querySelector('[role=\"status\"]'); return !!st && st.textContent.trim().toLowerCase() === 'completed' && !p.querySelector('[role=\"alert\"]'); })()",
+            "message": "The live run did not complete cleanly.",
+            "timeout": 8000
+          }
+        },
+        {
+          "assert": {
+            "surface": "site",
+            "js": "!/loss[- ]of[- ](crew|elevation)|anomaly|mitigation|propulsion/i.test(document.querySelector('section[aria-labelledby=\"h-trace\"]').textContent)",
+            "message": "Odd model text on screen.",
+            "timeout": 1000
+          }
+        }
+      ]
+    },
+    {
+      "id": "doppler",
+      "text": "Here is the Doppler curve for the selected pass. The signal arrives above its normal frequency as the station approaches, crosses zero shift at its closest point, and drops below as the station moves away. That tells a radio operator how far to retune.",
+      "zoom": {
+        "scale": 1.3,
+        "anchorX": 0.0,
+        "anchorY": 0.75,
+        "ramp": 0.7
+      },
+      "actions": [
+        {
+          "eval": {
+            "surface": "site",
+            "js": "clearInterval(window.__follow)"
+          }
+        },
+        {
+          "eval": {
+            "surface": "site",
+            "js": "(() => { const el = document.querySelector(\"#instruments\"); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 115, behavior: 'smooth' }); })()"
+          }
+        },
+        {
+          "hold": 1
+        },
+        {
+          "assert": {
+            "surface": "site",
+            "js": "!!document.querySelector('svg[aria-label^=\"RF Doppler shift curve\"]')",
+            "message": "No Doppler curve for the selected pass.",
+            "timeout": 5000
+          }
+        },
+        {
+          "move": {
+            "surface": "site",
+            "x": 0.05,
+            "y": 0.6,
+            "ms": 700
+          }
+        },
+        {
+          "hold": 3
+        },
+        {
+          "move": {
+            "surface": "site",
+            "x": 0.25,
+            "y": 0.66,
+            "ms": 3500
+          }
+        },
+        {
+          "move": {
+            "surface": "site",
+            "x": 0.47,
+            "y": 0.72,
+            "ms": 3500
+          }
+        }
+      ]
+    },
+    {
+      "id": "alert-launch",
+      "text": "The second mission is harder. It asks for the best pass over Pune and a push reminder fifteen minutes before it rises.",
+      "actions": [
+        {
+          "eval": {
+            "surface": "site",
+            "js": "window.scrollTo({ top: 0, behavior: 'smooth' })"
+          }
+        },
+        {
+          "hold": 0.7
+        },
+        {
+          "click": {
+            "surface": "site",
+            "selector": "button",
+            "text": "New mission",
+            "moveMs": 650
+          }
+        },
+        {
+          "click": {
+            "surface": "site",
+            "selector": "button",
+            "text": "Best ISS pass + 15-min reminder",
+            "moveMs": 650
+          }
+        },
+        {
+          "waitFor": {
+            "surface": "site",
+            "selector": "#trace-step_1",
+            "timeout": 30000
+          }
+        },
+        {
+          "eval": {
+            "surface": "site",
+            "js": "(() => { clearInterval(window.__follow); window.__last = null; window.__follow = setInterval(() => { if (document.querySelector('#mission-result')) { clearInterval(window.__follow); return; } const c = document.querySelectorAll('[id^=\"trace-\"]'); const e = c[c.length - 1]; if (e && e.id !== window.__last) { window.__last = e.id; e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 400); })()"
+          }
+        },
+        {
+          "move": {
+            "surface": "site",
+            "x": 0.12,
+            "y": 0.5,
+            "ms": 800
+          }
+        }
+      ]
+    },
+    {
+      "id": "alert-errors",
+      "text": "Watch for the red and orange cards. When a tool rejects a call, it returns an error code and a recovery hint. The model reads them and tries again. The step that succeeds is marked self-corrected. Your limits are never quietly loosened. If the agent has to change the plan, the answer must say so.",
+      "actions": []
+    },
+    {
+      "id": "alert-visibility",
+      "text": "To see the station with your own eyes, three conditions have to line up. The sky over Pune must be dark, the station must still be in sunlight, and cloud cover must stay under the limit. For every pass, the ranking tool checks all three conditions. If no pass qualifies, the tool says so, and the model has to decide what to do next.",
+      "actions": []
+    },
+    {
+      "id": "alert-finish",
+      "text": "The model is instructed to take every number from a tool result. Location, orbit data, passes, weather, and scores are each saved with an ID, and later steps refer to those IDs.",
+      "actions": [
+        {
+          "waitFor": {
+            "surface": "site",
+            "selector": "#mission-result",
+            "timeout": 30000
+          }
+        },
+        {
+          "assert": {
+            "surface": "site",
+            "js": "(() => { const p = document.querySelector('section[aria-labelledby=\"h-trace\"]'); const st = p && p.querySelector('[role=\"status\"]'); return !!st && st.textContent.trim().toLowerCase() === 'completed' && !p.querySelector('[role=\"alert\"]'); })()",
+            "message": "The live run did not complete cleanly.",
+            "timeout": 8000
+          }
+        },
+        {
+          "assert": {
+            "surface": "site",
+            "js": "!/loss[- ]of[- ](crew|elevation)|anomaly|mitigation|propulsion/i.test(document.querySelector('section[aria-labelledby=\"h-trace\"]').textContent)",
+            "message": "Odd model text on screen.",
+            "timeout": 1000
+          }
+        },
+        {
+          "assert": {
+            "surface": "site",
+            "js": "[...document.querySelectorAll('[id^=\"trace-\"]')].some((e) => e.textContent.toUpperCase().includes('SELF-CORRECTED'))",
+            "message": "No self-corrected step in this run; the narration needs one.",
+            "timeout": 5000
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-and-comparison",
+      "text": "The finished answer links to the steps behind it. Below it, the same model answers the same question without any tools. That side has no live orbit or weather data, so its reply can't be checked. On the right, SkyWatch shows the top pass, its peak elevation, and the date of the orbit data.",
+      "actions": [
+        {
+          "eval": {
+            "surface": "site",
+            "js": "clearInterval(window.__follow)"
+          }
+        },
+        {
+          "eval": {
+            "surface": "site",
+            "js": "(() => { const el = document.querySelector(\"#mission-result\"); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 125, behavior: 'smooth' }); })()"
+          }
+        },
+        {
+          "hold": 4.5
+        },
+        {
+          "assert": {
+            "surface": "site",
+            "js": "(() => { const s = document.querySelector('section[aria-labelledby=\"h-bare\"]'); return !!s && !s.textContent.includes('Running parallel no-tools comparison') && s.textContent.includes('TLE epoch') && s.textContent.includes('Max elevation'); })()",
+            "message": "The no-tools comparison is incomplete.",
+            "timeout": 25000
+          }
+        },
+        {
+          "eval": {
+            "surface": "site",
+            "js": "document.querySelector('section[aria-labelledby=\"h-bare\"]').scrollIntoView({ behavior: 'smooth', block: 'center' })"
+          }
+        },
+        {
+          "hold": 1
+        },
+        {
+          "move": {
+            "surface": "site",
+            "selector": "#h-bare",
+            "ms": 700
+          }
+        }
+      ]
+    },
+    {
+      "id": "instruments",
+      "text": "Pick any pass in the table, and the globe, cloud chart, and sky dome all follow. The sky dome shows where to look from the start of the pass to the end.",
+      "actions": [
+        {
+          "eval": {
+            "surface": "site",
+            "js": "(() => { const el = document.querySelector(\"#instruments\"); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 115, behavior: 'smooth' }); })()"
+          }
+        },
+        {
+          "hold": 1.2
+        },
+        {
+          "click": {
+            "surface": "site",
+            "selector": "section[aria-labelledby=\"h-passes\"] ul li:nth-child(2) button",
+            "moveMs": 650
+          }
+        },
+        {
+          "expect": {
+            "surface": "site",
+            "selector": "section[aria-labelledby=\"h-passes\"] ul li:nth-child(2) button[aria-pressed=\"true\"]",
+            "timeout": 3000
+          }
+        },
+        {
+          "hold": 3.5
+        },
+        {
+          "click": {
+            "surface": "site",
+            "selector": "section[aria-labelledby=\"h-passes\"] ul li:nth-child(1) button",
+            "moveMs": 650
+          }
+        },
+        {
+          "expect": {
+            "surface": "site",
+            "selector": "section[aria-labelledby=\"h-passes\"] ul li:nth-child(1) button[aria-pressed=\"true\"]",
+            "timeout": 3000
+          }
+        },
+        {
+          "move": {
+            "surface": "site",
+            "selector": "#h-skydome",
+            "ms": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "alerts-drawer",
+      "text": "The reminder is now armed. Push isn't set up on this machine, so the agent used an in-app alert instead. The rule is stored in a database, so it survives a restart. Simulate trigger fires a test alert.",
+      "zoom": {
+        "scale": 1.18,
+        "anchorX": 0.98,
+        "anchorY": 0.3,
+        "ramp": 0.6
+      },
+      "actions": [
+        {
+          "click": {
+            "surface": "site",
+            "selector": "header button[aria-haspopup=\"dialog\"]",
+            "moveMs": 650
+          }
+        },
+        {
+          "waitFor": {
+            "surface": "site",
+            "selector": "dialog[open] #h-alerts",
+            "timeout": 5000
+          }
+        },
+        {
+          "assert": {
+            "surface": "site",
+            "js": "(() => { const d = document.querySelector('dialog[open]'); return !!d && d.textContent.includes('ARMED') && d.textContent.includes('(in_app)'); })()",
+            "message": "Expected an armed in-app alert in the drawer.",
+            "timeout": 5000
+          }
+        },
+        {
+          "hold": 9
+        },
+        {
+          "click": {
+            "surface": "site",
+            "selector": "dialog[open] button",
+            "text": "Simulate trigger",
+            "moveMs": 650
+          }
+        },
+        {
+          "waitFor": {
+            "surface": "site",
+            "selector": "button[aria-label=\"Dismiss alert banner\"]",
+            "timeout": 8000
+          }
+        },
+        {
+          "move": {
+            "surface": "site",
+            "selector": "dialog[open] #h-alerts",
+            "ms": 600
+          }
+        }
+      ]
+    },
+    {
+      "id": "replay",
+      "text": "Every run is saved. Pick one from the list, and it plays back step by step, marked as a replay, with no calls to the model.",
+      "actions": [
+        {
+          "click": {
+            "surface": "site",
+            "selector": "dialog[open] button",
+            "text": "Close",
+            "moveMs": 650
+          }
+        },
+        {
+          "assert": {
+            "surface": "site",
+            "js": "!document.querySelector('dialog[open]')",
+            "message": "The alerts drawer did not close.",
+            "timeout": 5000
+          }
+        },
+        {
+          "eval": {
+            "surface": "site",
+            "js": "window.scrollTo({ top: 0, behavior: 'smooth' })"
+          }
+        },
+        {
+          "select": {
+            "surface": "site",
+            "selector": "select[aria-label=\"Replay speed\"]",
+            "value": "2x"
+          }
+        },
+        {
+          "move": {
+            "surface": "site",
+            "selector": "#replay-select",
+            "ms": 400
+          }
+        },
+        {
+          "eval": {
+            "surface": "site",
+            "js": "(() => { const el = document.querySelector('#replay-select'); if (![...el.options].some((o) => o.value === 'run_20261220_103126_694355')) throw new Error('Saved run missing'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, 'run_20261220_103126_694355'); el.dispatchEvent(new Event('change', { bubbles: true })); })()"
+          }
+        },
+        {
+          "waitFor": {
+            "surface": "site",
+            "selector": "header span",
+            "text": "REPLAY",
+            "timeout": 5000
+          }
+        },
+        {
+          "eval": {
+            "surface": "site",
+            "js": "(() => { clearInterval(window.__follow); window.__last = null; window.__follow = setInterval(() => { if (document.querySelector('#mission-result')) { clearInterval(window.__follow); return; } const c = document.querySelectorAll('[id^=\"trace-\"]'); const e = c[c.length - 1]; if (e && e.id !== window.__last) { window.__last = e.id; e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 400); })()"
+          }
+        },
+        {
+          "move": {
+            "surface": "site",
+            "x": 0.12,
+            "y": 0.5,
+            "ms": 800
+          }
+        }
+      ]
+    },
+    {
+      "id": "logs",
+      "text": "Each run also writes a log with the full trace: every thought, tool call, error, and retry. Secrets are removed before it is saved.",
+      "actions": [
+        {
+          "eval": {
+            "surface": "site",
+            "js": "clearInterval(window.__follow)"
+          }
+        },
+        {
+          "activate": {
+            "surface": "log"
+          }
+        },
+        {
+          "eval": {
+            "surface": "log",
+            "js": "(() => { let n = 0; const t = setInterval(() => { window.scrollBy(0, 3); if (++n > 600) clearInterval(t); }, 16); })()"
+          }
+        }
+      ]
+    },
+    {
+      "id": "closing",
+      "text": "That's SkyWatch. The model decides what to do, the tools do the math, and you can check every step. The code and saved replays are online.",
+      "actions": [
+        {
+          "activate": {
+            "surface": "site"
+          }
+        },
+        {
+          "eval": {
+            "surface": "site",
+            "js": "window.scrollTo({ top: 0, behavior: 'smooth' })"
+          }
+        },
+        {
+          "hold": 1
+        },
+        {
+          "move": {
+            "surface": "site",
+            "x": 0.5,
+            "y": 0.2,
+            "ms": 800
+          }
+        }
+      ]
+    }
+  ]
+}
