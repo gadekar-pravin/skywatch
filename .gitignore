@@ -32,3 +32,6 @@ logs/
 # Replay-site deploy tooling
 deploy/replay-site/node_modules/
 deploy/replay-site/.cloudflare/
+
+# Demo video recordings and rendered output
+demo/out/
